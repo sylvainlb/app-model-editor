@@ -52,9 +52,20 @@ test('endpoints map to the ext/shacl contract (F3.2/F3.5/F3.6/F4.1)', async () =
     'GET /apps/flotte/shapes', 'GET /apps/flotte/fragment',
     'POST /apps/flotte/validate', 'POST /apps/flotte/vehicules/validate', 'POST /admin/apps'
   ]);
-  // auth header + base slash normalization
-  assert.strictEqual(f.calls[0].opts.headers.Authorization, 'Bearer tok');
+  // fetchImpl injected (sibStore.fetchAuthn in the host app) → auth delegated, no header added
+  assert.strictEqual(f.calls[0].opts.headers.Authorization, undefined);
   assert.ok(f.calls[0].url.startsWith('https://pod.example/shapes/'));
+});
+
+test('without fetcher: Bearer token header is added', async () => {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({}), text: async () => '' }; };
+  try {
+    const api = createApi({ base: 'https://pod.example/', token: 'tok' });
+    await api.index();
+    assert.strictEqual(calls[0].init.headers.Authorization, 'Bearer tok');
+  } finally { globalThis.fetch = realFetch; }
 });
 
 test('dspace:Error body → ApiError with code (422 schema_violation etc.)', async () => {

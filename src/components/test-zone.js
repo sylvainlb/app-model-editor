@@ -35,7 +35,8 @@ export class TestZone extends HTMLElement {
   async render() {
     const t = k => this.i18n.t(k);
     this.innerHTML = '';
-    const back = document.createElement('a'); back.href = `#/model/${this._source}`; back.textContent = '← ' + t('common.back');
+    const back = document.createElement('button'); back.textContent = '← ' + t('common.back');
+    back.onclick = () => this.dispatchEvent(new CustomEvent('navigate', { detail: { view: 'card', source: this._source }, bubbles: true }));
     const h2 = document.createElement('h2'); h2.textContent = `Test zone — ${this._source}`;
     this.append(back, h2);
 

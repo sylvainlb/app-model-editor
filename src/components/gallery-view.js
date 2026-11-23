@@ -62,12 +62,14 @@ export class GalleryView extends HTMLElement {
         <td>${s._tables ?? '—'}</td>
         <td>${cov}</td>
         <td>${s.contractUri ? t('contract.available') : t('contract.none')}</td>
-        <td><a href="#${s.kind === 'core' ? '/model/core' : '/model/' + s.slug}">${t('gallery.action.view')}</a></td>`;
+        <td><button data-nav data-source="${s.kind === 'core' ? 'core' : s.slug}">${t('gallery.action.view')}</button></td>`;
       tbody.appendChild(tr);
     }
     this.innerHTML = '';
     const h2 = document.createElement('h2'); h2.textContent = t('gallery.title');
     this.append(h2, filters, table);
+    table.querySelectorAll('[data-nav]').forEach(b => b.onclick = () =>
+      this.dispatchEvent(new CustomEvent('navigate', { detail: { view: 'card', source: b.dataset.source }, bubbles: true })));
     filters.addEventListener('input', () => this.renderTableOnly());
   }
 

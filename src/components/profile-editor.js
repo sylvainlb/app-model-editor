@@ -50,7 +50,7 @@ export class ProfileEditor extends HTMLElement {
   async proposeAlignment(table, field) {
     // J7: ask the chantier-5 assistant endpoint; the proposal is recorded PENDING in the
     // arbitration journal and applied only on explicit accept (C11) — never silently.
-    const endpoint = new URLSearchParams(location.search).get('ai') || localStorage.getItem('app-model-editor:ai') || '';
+    const endpoint = this.aiEndpoint || localStorage.getItem('app-model-editor:ai') || '';
     try {
       const { askAssistant } = await import('../lib/ai.js');
       const { proposals } = await askAssistant({
@@ -80,7 +80,8 @@ export class ProfileEditor extends HTMLElement {
   render() {
     const t = k => this.i18n.t(k);
     this.innerHTML = '';
-    const back = document.createElement('a'); back.href = `#/model/${this._source}`; back.textContent = '← ' + t('common.back');
+    const back = document.createElement('button'); back.textContent = '← ' + t('common.back');
+    back.onclick = () => this.dispatchEvent(new CustomEvent('navigate', { detail: { view: 'card', source: this._source }, bubbles: true }));
     const h2 = document.createElement('h2'); h2.textContent = `Profile — ${this._source}`;
     const modeSel = document.createElement('div');
     modeSel.innerHTML = `<button data-m="guided" ${this._mode === 'guided' ? 'class="active"' : ''}>Guided</button>
@@ -150,7 +151,10 @@ export class ProfileEditor extends HTMLElement {
     }
 
     const nav = document.createElement('p');
-    nav.innerHTML = `<a href="#/model/${this._source}/test">→ test zone</a> · <a href="#/model/${this._source}/publish">→ publish</a>`;
+    const go = (view) => () => this.dispatchEvent(new CustomEvent('navigate', { detail: { view, source: this._source }, bubbles: true }));
+    const bT = document.createElement('button'); bT.textContent = '→ test zone'; bT.onclick = go('test');
+    const bP = document.createElement('button'); bP.textContent = '→ publish'; bP.onclick = go('publish');
+    nav.append(bT, ' · ', bP);
     this.appendChild(nav);
   }
 }

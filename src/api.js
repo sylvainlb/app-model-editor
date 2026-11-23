@@ -16,11 +16,17 @@ export class ApiError extends Error {
 }
 
 export function createApi({ base, token, fetchImpl }) {
-  const doFetch = fetchImpl || ((...a) => fetch(...a));
+  // fetchImpl/fetcher: when injected (e.g. window.sibStore.fetchAuthn in the host app), auth is
+  // already handled by it — no Authorization header added here.
+  const doFetch = fetchImpl || ((url, init) => {
+    const headers = { ...(init?.headers || {}) };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetch(url, { ...init, headers });
+  });
 
   async function req(path, { method = 'GET', accept, body } = {}) {
     const headers = {};
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (!fetchImpl && token) headers.Authorization = `Bearer ${token}`;
     if (accept) headers.Accept = accept;
     if (body !== undefined) headers['Content-Type'] = 'application/ld+json';
     const res = await doFetch(base.replace(/\/?$/, '') + path, {

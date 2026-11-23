@@ -33,8 +33,9 @@ export class ModelCard extends HTMLElement {
     const base = this.apiBase || '';
     const tables = Object.keys(this._frag.tables || {});
     this.innerHTML = '';
-    const back = document.createElement('a');
-    back.href = '#/'; back.textContent = '← ' + t('common.back');
+    const back = document.createElement('button');
+    back.textContent = '← ' + t('common.back');
+    back.onclick = () => this.dispatchEvent(new CustomEvent('navigate', { detail: { view: 'gallery' }, bubbles: true }));
     const h2 = document.createElement('h2');
     h2.textContent = slug || t('state.core');
     const tabs = document.createElement('div');
@@ -90,9 +91,11 @@ export class ModelCard extends HTMLElement {
     this.append(back, h2, tabs, panel);
     if (tables.length) showTable(tables[0]);
     const actions = document.createElement('p');
-    actions.innerHTML = `<a href="#/model/${this._source}/edit">Edit semantic profile</a> ·
-      <a href="#/model/${this._source}/test">Test zone</a> ·
-      <a href="#/model/${this._source}/publish">Publish</a>`;
+    const nav = (view) => () => this.dispatchEvent(new CustomEvent('navigate', { detail: { view, source: this._source }, bubbles: true }));
+    const bEdit = document.createElement('button'); bEdit.textContent = 'Edit semantic profile'; bEdit.onclick = nav('edit');
+    const bTest = document.createElement('button'); bTest.textContent = 'Test zone'; bTest.onclick = nav('test');
+    const bPub = document.createElement('button'); bPub.textContent = 'Publish'; bPub.onclick = nav('publish');
+    actions.append(bEdit, ' · ', bTest, ' · ', bPub);
     this.appendChild(actions);
   }
 
