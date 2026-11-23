@@ -26,6 +26,43 @@ passe par le journal d'arbitrage (accepté/refusé, jamais appliqué en silence 
 | 4 — Zone de test | ✅ J6 | Validation schéma en langage clair, preview contrat brouillon via `POST /shacl/preview` + diff, jeu d'essai rejoué (mini-régression F5.1) |
 | 5 — Publication | ✅ J6 | Diff fragment + diff contrat + rejou échantillons, MINEUR/MAJEUR, `supersedes` dans le fragment, `POST /admin/apps` (409 E11 v1 géré) |
 
+## Accès dans l'interface
+
+Deux chemins, selon le déploiement :
+
+### A. Autonome / dev (standalone)
+
+```bash
+npm run serve    # http://localhost:8080/
+```
+
+puis ouvrir `http://localhost:8080/?base=https://<api-domain>/&lang=fr`.
+- `?base=` = origine de l'API FAP-LDP (les routes `ext/shacl` — `/shapes`, `/shapes/`,
+  `/fragment`, `/apps/<slug>/shapes|fragment|validate`, `/shacl/preview` — passent par le
+  `handle` racine de caddy → ORCE → middleware `ext/shacl` ; **aucun changement caddy**,
+  le patch A.2 réserve ces routes côté cœur).
+- CORS : l'origin du front doit être dans `FRONT_ORIGINS` (Caddyfile) ; les headers
+  `Authorization`, `Accept`, `ETag` sont déjà autorisés/exposés.
+- Auth : token Bearer en `localStorage['app-model-editor:token']` (dev) ; dans l'app hôte,
+  utiliser plutôt `window.sibStore.fetchAuthn` (même pattern que `app-ui-editor/src/editor.js`).
+
+### B. Intégré à l'app (menu app-store)
+
+L'éditeur devient une route de l'app hôte + une feature du catalogue :
+
+1. `orbit.json` de l'app hôte : déclarer la route (le menu ne montre que les features dont
+   la route existe dans `window.orbit.routes`, `app-menu.js` §1.9.8) :
+   `{ "name": "model-editor", "path": "/model-editor", "roles": ["admin"], "components": ["app-model-editor"] }`
+2. Ligne `app.features` (seed SQL de l'app, ou package E11 via `POST /admin/apps`) :
+   `slug='model_editor'`, `route='/model-editor'`, `in_menu=true`, `menu_order=90`,
+   `role_min='admin'` (la publication passe par `POST /admin/apps`, admin-only en v1),
+   `title_i18n={"en":"Model editor","fr":"Éditeur de modèles"}`.
+3. Les web components de `src/components/` sont packagés dans le build de l'app hôte
+   (stage 'code', comme les autres features v1).
+
+En v1, l'édition/publish est réservée au rôle `admin` ; la lecture des contrats
+(`/shapes`, `/apps/<slug>/shapes`) est ouverte à tout utilisateur authentifié du pod.
+
 ## Lancer en dev
 
 ```bash
