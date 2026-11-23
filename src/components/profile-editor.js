@@ -47,12 +47,25 @@ export class ProfileEditor extends HTMLElement {
     this.persist(); this.render();
   }
 
-  proposeAlignment(table, field) {
-    // J7: real IA endpoint plugged here (chantier 5); until then the proposal is recorded
-    // pending and applied ONLY on explicit accept (C11) — never silently.
-    const j = this._journal;
-    const e = j.propose({ kind: 'align_proposal', summary: `align ${table}.${field}`, payload: { table, field, key: 'align', value: null } });
-    this._pending = e; this.render();
+  async proposeAlignment(table, field) {
+    // J7: ask the chantier-5 assistant endpoint; the proposal is recorded PENDING in the
+    // arbitration journal and applied only on explicit accept (C11) — never silently.
+    const endpoint = new URLSearchParams(location.search).get('ai') || localStorage.getItem('app-model-editor:ai') || '';
+    try {
+      const { askAssistant } = await import('../lib/ai.js');
+      const { proposals } = await askAssistant({
+        endpoint,
+        prompt: `propose a shared-vocabulary alignment for field ${table}.${field} (type ${this._fragment.tables[table].fields[field].type})`,
+        context: { source: this._source, fragment: this._fragment }
+      });
+      const p = proposals.find(x => x.kind === 'align_proposal' && x.valid && x.payload.field === field)
+        || proposals.find(x => x.kind === 'align_proposal' && x.valid);
+      if (p) {
+        const e = this._journal.propose({ kind: p.kind, summary: p.summary, payload: p.payload });
+        this._pending = e;
+      }
+    } catch { /* no endpoint configured → manual choice only */ }
+    this.render();
   }
 
   acceptProposal(id, value) {

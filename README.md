@@ -12,7 +12,11 @@ tout passe par les API existantes — `ext/shacl` (contrats, fragments, index, v
 canal admin E11 (`POST /admin/apps`). Les brouillons vivent en `localStorage` uniquement (R2.2),
 aucun envoi au serveur sans confirmation explicite (écran 5).
 
-## Écrans (J5 livré, J6–J7 sur leurs branches)
+## Écrans (J5, J6, J7 livrés)
+
+L'assistant IA (J7, `feat/j7-ai-assistant`) appelle le endpoint du chantier 5 (`?ai=<url>`) ;
+toute proposition de fragment est validée contre l'annexe A v0.4 **avant** d'être proposée, et
+passe par le journal d'arbitrage (accepté/refusé, jamais appliqué en silence — C11).
 
 | Écran | Statut | Contenu |
 |---|---|---|
