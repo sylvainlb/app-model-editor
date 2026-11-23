@@ -5,6 +5,9 @@ import { createI18n } from '../i18n.js';
 import { createApi } from '../api.js';
 import './gallery-view.js';
 import './model-card.js';
+import './profile-editor.js';
+import './test-zone.js';
+import './publish-dialog.js';
 
 const params = new URLSearchParams(location.search);
 
@@ -31,9 +34,18 @@ export class AppShell extends HTMLElement {
       g.api = this.api; g.i18n = this.i18n; g.apiBase = this.apiBase;
       this.appendChild(g);
     } else {
-      const m = route.match(/^#\/model\/(core|[^/]+)$/);
+      let m = route.match(/^#\/model\/(core|[^/]+)$/);
       if (m) {
         const c = document.createElement('model-card');
+        c.api = this.api; c.i18n = this.i18n; c.apiBase = this.apiBase;
+        c.source = m[1];
+        this.appendChild(c);
+        return;
+      }
+      m = route.match(/^#\/model\/(core|[^/]+)\/(edit|test|publish)$/);
+      if (m) {
+        const tag = { edit: 'profile-editor', test: 'test-zone', publish: 'publish-dialog' }[m[2]];
+        const c = document.createElement(tag);
         c.api = this.api; c.i18n = this.i18n; c.apiBase = this.apiBase;
         c.source = m[1];
         this.appendChild(c);

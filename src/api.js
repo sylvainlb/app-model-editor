@@ -52,6 +52,9 @@ export function createApi({ base, token, fetchImpl }) {
     }).then(r => r.json()),
     installPackage: (payload) => req('/admin/apps', {
       method: 'POST', accept: 'application/ld+json', body: payload
-    }).then(r => r.json())
+    }).then(r => r.json()),
+    // POST /shacl/preview — read-only draft compilation + optional sample validation (écran 4)
+    preview: (body) => req('/shacl/preview', { method: 'POST', accept: 'application/ld+json', body })
+      .then(r => r.json())
   };
 }
