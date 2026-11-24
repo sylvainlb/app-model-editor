@@ -18,9 +18,9 @@ aucun envoi au serveur sans confirmation explicite (écran 5).
 |---|---|---|
 | 1 — Galerie | ✅ J5 (`feat/j5-gallery-model-card`) | Sources via `GET /shapes/` (F3.6), état incl. `replaced` via `supersedes` (R1.6/C13), couverture sémantique par fragment (F3.5), filtres slug/état/champ non annoté |
 | 2 — Fiche de modèle | ✅ J5 | Tables en onglets, champs (type, cardinalité, valeurs fermées, FK), colonne sémantique, contrat Turtle en lecture seule + hash, source JSON en mode expert |
-| 3 — Profil sémantique | ⏳ J6 (`feat/j6-semantic-profile-editor`) | Modes guidé/expert, invariants continus (annexe A, champs de service verrouillés, noms réservés) |
-| 4 — Zone de test | ⏳ J6 | Validation schéma, diff de contrat, jeu d'essai rejoué via `POST …/validate` |
-| 5 — Publication | ⏳ J6 | Diff + rejou + MINEUR/MAJEUR → `POST /admin/apps`, `supersedes` dans le fragment |
+| 3 — Profil sémantique | ✅ J6 (`feat/j6-semantic-profile-editor`) | Modes guidé/expert, validation annexe A v0.4 à la saisie (`src/lib/schema.js`), invariants continus, journal d'arbitrage IA (C11) |
+| 4 — Zone de test | ✅ J6 | Validation schéma en langage clair, preview contrat brouillon via `POST /shacl/preview` + diff, jeu d'essai rejoué (mini-régression F5.1) |
+| 5 — Publication | ✅ J6 | Diff fragment + diff contrat + rejou échantillons, MINEUR/MAJEUR, `supersedes` dans le fragment, `POST /admin/apps` (409 E11 v1 géré) |
 
 ## Lancer en dev
 

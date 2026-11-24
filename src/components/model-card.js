@@ -89,6 +89,11 @@ export class ModelCard extends HTMLElement {
     tabs.append(contractBtn, jsonBtn);
     this.append(back, h2, tabs, panel);
     if (tables.length) showTable(tables[0]);
+    const actions = document.createElement('p');
+    actions.innerHTML = `<a href="#/model/${this._source}/edit">Edit semantic profile</a> ·
+      <a href="#/model/${this._source}/test">Test zone</a> ·
+      <a href="#/model/${this._source}/publish">Publish</a>`;
+    this.appendChild(actions);
   }
 
   escape(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
