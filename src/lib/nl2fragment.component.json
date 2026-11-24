@@ -1,0 +1,25 @@
+{
+  "@context": {
+    "cmp": "https://exemple.atelier/ns/component#",
+    "app": "https://<pod>/ns/app/ai_drafts#"
+  },
+  "@type": "cmp:AiComponent",
+  "cmp:label": { "en": "NL2fragment (system component, J18)" },
+  "cmp:core": true,
+  "cmp:contract": "GET /shapes",
+  "cmp:source": "https://<pod>/ai_drafts/",
+  "cmp:model": "ollama://nl2fragment",
+  "cmp:promptTemplate": "You are NL2fragment, the model-editor assistant. Given the user request below (JSON with prompt + current fragment), propose a model fragment as JSON only: {\"fragment\": {...}, \"summary\": \"...\", \"align_proposals\": [...]}. Request: {{app:request}}",
+  "cmp:cardinality": "cmp:perResource",
+  "cmp:outputMode": "cmp:text",
+  "cmp:outputField": "app:response",
+  "cmp:provenanceFields": {
+    "cmp:modelField": "app:prov_model",
+    "cmp:componentField": "app:prov_comp",
+    "cmp:promptVersionField": "app:prov_pv",
+    "cmp:runDateField": "app:prov_date",
+    "cmp:localeField": "app:prov_locale"
+  },
+  "cmp:parameters": { "temperature": 0.2, "maxRetries": 1 },
+  "cmp:promptVersion": "1.0"
+}
