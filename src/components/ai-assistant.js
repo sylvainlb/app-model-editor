@@ -13,7 +13,7 @@ export class AiAssistant extends HTMLElement {
   connectedCallback() { this._journal = createJournal(localStorage); this.render(); }
 
   async render() {
-    const endpoint = new URLSearchParams(location.search).get('ai') || localStorage.getItem('app-model-editor:ai') || '';
+    const endpoint = this.aiEndpoint || localStorage.getItem('app-model-editor:ai') || '';
     this.innerHTML = `<h3>IA assistant (chantier 5)</h3>
       <p><input id="q" size="60" placeholder="describe the model you need…"> <button id="go">ask</button></p>
       <div id="conv"></div>`;
