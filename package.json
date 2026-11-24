@@ -1,0 +1,11 @@
+{
+  "name": "@facis/app-model-editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Model editor with semantic profile (chantier 2, spec app-shape-editor.md rev 4): reads fragments via ext/shacl, shows compiled SHACL contracts read-only, publishes through the E11 admin channel. Vanilla Web Components, English pivot, locales in src/locales/.",
+  "scripts": {
+    "test": "node --test tck/",
+    "serve": "node tools/serve.js"
+  }
+}

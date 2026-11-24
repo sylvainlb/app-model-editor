@@ -1,0 +1,57 @@
+// api.js — HTTP client for ext/shacl + E11 admin channel (chantier 2, §4.1: no own persistence,
+// everything goes through existing APIs). Endpoints (contracts/ldp-shacl-api-v1.yaml):
+//   GET /shapes/                     source index (F3.6)
+//   GET /shapes                      core contract, Turtle (F3.4)
+//   GET /fragment                    core model.json (F3.5)
+//   GET /apps/<slug>/shapes          package contract, Turtle (F3.2)
+//   GET /apps/<slug>/fragment        raw fragment + hash + supersedes (F3.5)
+//   POST /apps/<slug>/validate[/<table>]  W3C validation report (F4.1)
+//   POST /admin/apps                 E11 install (écran 5, J6)
+export class ApiError extends Error {
+  constructor(status, code, message) {
+    super(message || code || `HTTP ${status}`);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export function createApi({ base, token, fetchImpl }) {
+  const doFetch = fetchImpl || ((...a) => fetch(...a));
+
+  async function req(path, { method = 'GET', accept, body } = {}) {
+    const headers = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (accept) headers.Accept = accept;
+    if (body !== undefined) headers['Content-Type'] = 'application/ld+json';
+    const res = await doFetch(base.replace(/\/?$/, '') + path, {
+      method, headers, body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+    if (!res.ok) {
+      let code = 'http_' + res.status, message = res.statusText;
+      try {
+        const err = await res.json();
+        if (err && err.code) { code = err.code; message = err.message || code; }
+      } catch { /* non-JSON error body */ }
+      throw new ApiError(res.status, code, message);
+    }
+    return res;
+  }
+
+  return {
+    index: () => req('/shapes/', { accept: 'application/ld+json' }).then(r => r.json()),
+    coreContract: () => req('/shapes', { accept: 'text/turtle' }).then(async r => ({
+      turtle: await r.text(), etag: r.headers.get('ETag')
+    })),
+    coreFragment: () => req('/fragment', { accept: 'application/json' }).then(r => r.json()),
+    contract: (slug) => req(`/apps/${slug}/shapes`, { accept: 'text/turtle' }).then(async r => ({
+      turtle: await r.text(), etag: r.headers.get('ETag')
+    })),
+    fragment: (slug) => req(`/apps/${slug}/fragment`, { accept: 'application/json' }).then(r => r.json()),
+    validate: (slug, table, dataDoc) => req(`/apps/${slug}${table ? '/' + table : ''}/validate`, {
+      method: 'POST', accept: 'application/ld+json', body: dataDoc
+    }).then(r => r.json()),
+    installPackage: (payload) => req('/admin/apps', {
+      method: 'POST', accept: 'application/ld+json', body: payload
+    }).then(r => r.json())
+  };
+}
