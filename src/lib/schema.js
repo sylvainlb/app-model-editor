@@ -7,10 +7,13 @@ export const SLUG_RE = /^[a-z][a-z0-9_]{1,30}$/;
 export const RESERVED_TABLES = ['meta', 'shapes', 'validate', 'fragment']; // A.2 route collision
 export const TYPES = ['text', 'bigint', 'numeric', 'boolean', 'timestamptz', 'jsonb'];
 export const TABLE_KEYS = ['pk', 'owner', 'published', 'tombstone', 'outbox', 'fields',
-  'align_class', 'label_i18n', 'contract_exclude']; // v0.4
+  'align_class', 'label_i18n', 'contract_exclude', 'internal']; // v0.4 + v0.5 (internal)
 const FIELD_KEYS = ['type', 'serial', 'not_null', 'unique', 'default', 'check_in', 'fk',
-  'node_kind', 'lang', 'align', 'label_i18n']; // v0.4
+  'node_kind', 'lang', 'align', 'label_i18n', 'description_i18n']; // v0.4 + v0.6 (description_i18n)
 const ROOT_KEYS = ['tables', 'supersedes']; // v0.4
+// rev 4.15: core-only root metadata keys ($comment, base_iri, business_rules…) are NOT annexe A
+// keys — normalizeForEdit() strips them before validation instead of flagging 79 false errors.
+export const CORE_ONLY_ROOT_KEYS = ['$comment', 'base_iri', 'business_rules'];
 const IRI_RE = /^[A-Za-z][A-Za-z0-9+.-]*:[^\s]+$/;
 const LOCALE_RE = /^[a-z]{2}(-[A-Za-z0-9]{2,8})?$/;
 const SUPERSEDES_RE = /^[a-z][a-z0-9_]{1,30}@[^^\s]+$/;
@@ -28,8 +31,15 @@ function labelI18nErrors(v, path, errors) {
   }
 }
 
-// → { ok: boolean, errors: [{ path, message }] } — plain-language report (screen 4)
-export function validateFragment(fragment, rawBytes) {
+// rev 4.15: dialect-aware validation. 'e11' (default) = strict annexe A wire format for packages
+// injected via POST /admin/apps (fk only towards "users", pk = "id", no core-only keys).
+// 'core' = the core model.json dialect (SQL-ish strings already normalized by normalizeForEdit):
+// fk towards any table, core table metadata keys (parent, parent_fk, container_name, unique,
+// $comment) and non-"id" pk on internal tables are legitimate there. The SERVER remains the
+// strict authority for E11 injection; the client validator only gives UX feedback on the draft.
+export function validateFragment(fragment, rawBytes, dialect = 'e11') {
+  const isCore = dialect === 'core';
+  const tableKeys = isCore ? [...TABLE_KEYS, 'parent', 'parent_fk', 'container_name', 'unique', '$comment'] : TABLE_KEYS;
   const errors = [];
   const err = (path, message) => errors.push({ path, message });
   if (rawBytes !== undefined && rawBytes > QUOTAS.maxPayloadBytes) err('fragment', `payload > ${QUOTAS.maxPayloadBytes} bytes`);
@@ -48,9 +58,9 @@ export function validateFragment(fragment, rawBytes) {
     if (!NAME_RE.test(t)) err(tp, 'table name outside regex');
     if (RESERVED_TABLES.includes(t)) err(tp, `reserved table name (route collision, A.2): ${t}`);
     if (!spec || typeof spec !== 'object' || Array.isArray(spec)) { err(tp, 'object expected'); continue; }
-    for (const k of Object.keys(spec)) if (!TABLE_KEYS.includes(k)) err(`${tp}`, `unauthorized key ${k}`);
+    for (const k of Object.keys(spec)) if (!tableKeys.includes(k)) err(`${tp}`, `unauthorized key ${k}`);
     if (typeof spec.pk !== 'string' || !NAME_RE.test(spec.pk)) err(tp, 'invalid pk');
-    else if (spec.pk !== 'id') err(tp, 'pk must be "id" in v1');
+    else if (spec.pk !== 'id' && !(isCore && spec.internal === true)) err(tp, 'pk must be "id" in v1');
     if (spec.align_class !== undefined && (typeof spec.align_class !== 'string' || !IRI_RE.test(spec.align_class))) err(`${tp}.align_class`, 'must be an IRI (or prefixed form)');
     if (spec.label_i18n !== undefined) labelI18nErrors(spec.label_i18n, `${tp}.label_i18n`, errors);
     if (spec.contract_exclude !== undefined) {
@@ -72,9 +82,10 @@ export function validateFragment(fragment, rawBytes) {
       if (fd.node_kind !== undefined && !['iri', 'literal'].includes(fd.node_kind)) err(fp, 'node_kind must be "iri"|"literal"');
       if (fd.align !== undefined && (typeof fd.align !== 'string' || !IRI_RE.test(fd.align))) err(fp, 'align must be an IRI (or prefixed form)');
       if (fd.label_i18n !== undefined) labelI18nErrors(fd.label_i18n, `${fp}.label_i18n`, errors);
+      if (fd.description_i18n !== undefined) labelI18nErrors(fd.description_i18n, `${fp}.description_i18n`, errors); // v0.6: same locales rules
       if (fd.check_in !== undefined && (!Array.isArray(fd.check_in) || fd.check_in.some(x => typeof x !== 'string'))) err(fp, 'check_in = array of strings');
       else if (Array.isArray(fd.check_in) && fd.check_in.length > QUOTAS.maxCheckIn) err(fp, `check_in > ${QUOTAS.maxCheckIn} items (quota)`);
-      if (fd.fk !== undefined && fd.fk !== 'users') err(fp, 'fk allowed only towards "users"');
+      if (fd.fk !== undefined && !(isCore || fd.fk === 'users')) err(fp, 'fk allowed only towards "users"');
     }
     if (spec.contract_exclude) for (const x of spec.contract_exclude) if (!fields[x]) err(`${tp}.contract_exclude`, `unknown field "${x}"`);
   }

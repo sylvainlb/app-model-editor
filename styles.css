@@ -14,3 +14,22 @@ tr.service td { color: #888; }
 pre.turtle, pre.json { background: #f7f7f7; border: 1px solid #e2e2e2; padding: .8rem; overflow: auto; max-height: 60vh; font-size: .8rem; }
 td.semantic { font-size: .8rem; }
 code { background: #f0f0f0; padding: 0 .25rem; }
+/* rev 4.5 — internal server tables de-emphasized in a folded section below the object types */
+.internal-section { margin-top: 1.2rem; border-top: 1px dashed #ccc; padding-top: .4rem; }
+.internal-section summary { cursor: pointer; color: #666; font-weight: 600; }
+.object-grid.dim .object-card, .object-card.internal { opacity: .65; }
+.badge.internal { background: #e8e8e8; color: #555; margin-left: .3rem; }
+/* rev 4.8 — model card: business overview (field cards), expert folds */
+.field-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 10px 0 18px; }
+.field-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
+.field-card.service { opacity: .6; background: #f8fafc; }
+.fc-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fc-type { color: #475569; font-size: .82rem; }
+.fc-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: .82rem; color: #475569; }
+.fc-meta .sem { color: #0f766e; }
+.badge.required { background: #fee2e2; color: #991b1b; }
+.badge.optional { background: #f1f5f9; color: #64748b; }
+.badge.closed { background: #e0f2fe; color: #075985; }
+details.expert, details.system { margin: 8px 0; color: #64748b; font-size: .85rem; }
+details.expert summary, details.system summary { cursor: pointer; }
+details.expert .raw { color: #94a3b8; font-size: .78rem; }

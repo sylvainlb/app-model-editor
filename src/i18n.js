@@ -8,8 +8,10 @@ export function createI18n(locale = 'en') {
   const dict = LOCALES[locale] || en;
   return {
     locale,
-    t(key) {
-      return dict[key] ?? en[key] ?? key;
+    t(key, vars) {
+      let s = dict[key] ?? en[key] ?? key;
+      if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+      return s;
     }
   };
 }

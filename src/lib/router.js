@@ -1,12 +1,36 @@
 // router.js — internal navigation state of <app-model-editor> (pure, no DOM — node --test).
-// The component is embedded in the host app's SPA: no location.hash routing, just state.
+// The component is embedded in the host app's SPA. rev 4.7: the state is mirrored in the
+// query string (?view=card&source=core&table=buildings) via pushState/popstate, so a model
+// fiche is bookmarkable/shareable and survives F5; the host route itself (/model-registry
+// or /model-editor) is unchanged — only the query string moves.
 export const VIEWS = ['gallery', 'card', 'edit', 'test', 'publish'];
 
-export const initialState = { view: 'gallery', source: null };
+export const initialState = { view: 'gallery', source: null, table: null };
 
-// nav: { view, source? } → next state (validated); unknown views ignored
+// nav: { view, source?, table? } → next state (validated); unknown views ignored
 export function nextView(state, nav) {
   if (!nav || !VIEWS.includes(nav.view)) return state;
-  if (nav.view === 'gallery') return { view: 'gallery', source: null };
-  return { view: nav.view, source: nav.source ?? state.source };
+  if (nav.view === 'gallery') return { view: 'gallery', source: null, table: null };
+  const table = nav.table !== undefined ? nav.table : (nav.view === 'card' ? null : state.table);
+  return { view: nav.view, source: nav.source ?? state.source, table };
+}
+
+// rev 4.7 — deep-link helpers (query string on the current host route)
+export function urlFor(state, pathname = '/model-registry') {
+  const p = new URLSearchParams();
+  if (state.view && state.view !== 'gallery') {
+    p.set('view', state.view);
+    if (state.source) p.set('source', state.source);
+    if (state.table) p.set('table', state.table);
+  }
+  const q = p.toString();
+  return pathname + (q ? '?' + q : '');
+}
+
+export function stateFromUrl(search) {
+  const p = new URLSearchParams(search || '');
+  const view = p.get('view');
+  if (!view || !VIEWS.includes(view)) return initialState;
+  if (view === 'gallery') return { view: 'gallery', source: null, table: null };
+  return { view, source: p.get('source') || null, table: p.get('table') || null };
 }

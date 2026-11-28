@@ -62,3 +62,80 @@ export function stateLabel(source, replaced) {
   if (replaced.has(source.slug)) return 'replaced';
   return source.state; // installed | drift | revoked
 }
+
+// rev 4.14 (écran 3): editable business fields of a fragment, unannotated first —
+// pure, unit-tested. Service/excluded fields are never editable (R1.4).
+export function editableFields(fragment) {
+  const out = [];
+  for (const [t, td] of Object.entries(fragment?.tables || {})) {
+    for (const [f, fd] of Object.entries(td.fields || {})) {
+      if (isServiceField(f, td)) continue;
+      out.push({ table: t, field: f, def: fd, annotated: isAnnotated(fd) });
+    }
+  }
+  return out.sort((a, b) => Number(a.annotated) - Number(b.annotated));
+}
+
+// rev 4.15 (écran 3): tables a business user may describe = non-internal tables only
+// (internal = server system tables, annexe A v0.5 — never editable as business objects).
+export function editableTables(fragment) {
+  return Object.entries(fragment?.tables || {})
+    .filter(([, td]) => td && td.internal !== true)
+    .map(([name]) => name);
+}
+
+// rev 4.15: count of internal (system) tables, for the editor's informational note
+export function internalTableCount(fragment) {
+  return Object.values(fragment?.tables || {}).filter((td) => td && td.internal === true).length;
+}
+
+// rev 4.24 (écran 3): structural editing in guided mode — add a field to the selected table.
+// Pure validation + pure mutation, unit-tested. Rules: annexe A name regex, no collision with an
+// existing field, no service-field name, whitelisted type, quotas (40 fields/table, 200/package).
+import { NAME_RE, TYPES } from './schema.js';
+
+export function validateNewField(fragment, tableName, name, type) {
+  const errors = [];
+  const td = fragment?.tables?.[tableName];
+  if (!td) errors.push('unknown table');
+  if (!NAME_RE.test(name || '')) errors.push('name must match ^[a-z][a-z0-9_]{0,62}$ (lowercase, digits, underscore)');
+  if (td && td.fields && name in td.fields) errors.push(`field "${name}" already exists`);
+  if (isServiceField(name || '', td || {})) errors.push(`"${name}" is a reserved system field`);
+  if (!TYPES.includes(type)) errors.push(`type must be one of: ${TYPES.join(', ')}`);
+  const count = td ? Object.keys(td.fields || {}).length : 0;
+  if (count >= 40) errors.push('quota: max 40 fields per table');
+  return errors;
+}
+
+// returns a NEW fragment with the field added (immutable-style, like the rest of the editor)
+export function addField(fragment, tableName, { name, type, required }) {
+  const errors = validateNewField(fragment, tableName, name, type);
+  if (errors.length) return { ok: false, errors, fragment };
+  const out = JSON.parse(JSON.stringify(fragment));
+  const f = { type };
+  if (required) f.not_null = true;
+  out.tables[tableName].fields[name] = f;
+  return { ok: true, errors: [], fragment: out };
+}
+
+// rev 4.27 (écran 1): "new model" button on the registry gallery — creates a new TABLE in the
+// core draft and opens the editor on it. Pure validation + immutable add, unit-tested.
+import { RESERVED_TABLES } from './schema.js';
+
+export function validateNewTable(fragment, name, existingNames = []) {
+  const errors = [];
+  if (!NAME_RE.test(name || '')) errors.push('name must match ^[a-z][a-z0-9_]{0,62}$ (lowercase, digits, underscore)');
+  if (RESERVED_TABLES.includes(name)) errors.push(`"${name}" is reserved (route collision)`);
+  if ((fragment?.tables || {})[name]) errors.push(`model "${name}" already exists`);
+  if (existingNames.includes(name)) errors.push(`"${name}" already exists in another source`);
+  if (Object.keys(fragment?.tables || {}).length >= 10) errors.push('quota: max 10 tables');
+  return errors;
+}
+
+export function addTable(fragment, name, existingNames = []) {
+  const errors = validateNewTable(fragment, name, existingNames);
+  if (errors.length) return { ok: false, errors, fragment };
+  const out = JSON.parse(JSON.stringify(fragment));
+  out.tables[name] = { pk: 'id', published: true, fields: { id: { type: 'bigint', serial: true } } };
+  return { ok: true, errors: [], fragment: out };
+}

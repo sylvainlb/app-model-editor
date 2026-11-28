@@ -8,7 +8,7 @@
 // Usage:  <app-model-editor base="https://api.example.com/" lang="fr"></app-model-editor>
 import { createI18n } from './i18n.js';
 import { createApi } from './api.js';
-import { initialState, nextView } from './lib/router.js';
+import { initialState, nextView, stateFromUrl, urlFor } from './lib/router.js';
 import './components/gallery-view.js';
 import './components/model-card.js';
 import './components/profile-editor.js';
@@ -33,23 +33,38 @@ export class ModelEditor extends HTMLElement {
 
   connectedCallback() {
     if (!this.base) this.base = location.origin + '/';
+    // rev 4.6: the sources table (states, drift, supersedes, contracts) is admin-only —
+    // shown on /model-editor, hidden on the public /model-registry (override: show-sources attr)
+    this.showSources = this.hasAttribute('show-sources') || (typeof location !== 'undefined' && location.pathname.startsWith('/model-editor'));
+    // rev 4.7: deep link — restore the view from the query string (?view=card&source=core&table=buildings)
+    if (typeof location !== 'undefined' && location.search) this._state = stateFromUrl(location.search);
     this.fetcher = this.fetcher || (typeof window !== 'undefined' && window.sibStore?.fetchAuthn) || null;
     this.i18n = createI18n(this.lang);
     this.api = createApi({ base: this.base, token: this.token, fetchImpl: this.fetcher });
+    if (typeof window !== 'undefined' && !this._popstateWired) {
+      this._popstateWired = true;
+      window.addEventListener('popstate', () => { this._state = stateFromUrl(location.search); this.render(); });
+    }
     this.render();
   }
 
-  // internal navigation: children dispatch CustomEvent('navigate', { detail: { view, source? } })
+  // internal navigation: children dispatch CustomEvent('navigate', { detail: { view, source?, table? } })
   onNavigate = (e) => {
     e.stopPropagation();
     this._state = nextView(this._state, e.detail);
+    // rev 4.7: mirror the state in the query string (host route unchanged) → bookmarkable, F5-safe
+    if (typeof history !== 'undefined' && typeof location !== 'undefined') {
+      history.pushState(this._state, '', urlFor(this._state, location.pathname));
+    }
     this.render();
   };
 
   render() {
     this.innerHTML = '';
     const h1 = document.createElement('h1');
-    h1.textContent = this.i18n.t('app.title');
+    // rev 4.9: page title follows the host route — public registry vs admin editor
+    const isRegistry = typeof location !== 'undefined' && location.pathname.startsWith('/model-registry');
+    h1.textContent = this.i18n.t(isRegistry ? 'app.title.registry' : 'app.title');
     this.appendChild(h1);
     const tag = VIEW_TAG[this._state.view];
     const el = document.createElement(tag);
@@ -57,6 +72,8 @@ export class ModelEditor extends HTMLElement {
     el.i18n = this.i18n;
     el.apiBase = this.base;
     if (this._state.source) el.source = this._state.source;
+    if (this._state.table) el.table = this._state.table;
+    if (tag === 'gallery-view') el.showSources = this.showSources;
     if (this.aiEndpoint) el.aiEndpoint = this.aiEndpoint;
     el.addEventListener('navigate', this.onNavigate);
     this.appendChild(el);
