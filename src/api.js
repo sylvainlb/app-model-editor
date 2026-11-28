@@ -7,6 +7,8 @@
 //   GET /apps/<slug>/fragment        raw fragment + hash + supersedes (F3.5)
 //   POST /apps/<slug>/validate[/<table>]  W3C validation report (F4.1)
 //   POST /admin/apps                 E11 install (screen 5, J6)
+//   POST /admin/model                E11 v1 hot additive patch of the CORE model (screen 5, core branch)
+//   GET  /admin/model                feature-detect of that channel (any status ≠ 404 = present)
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message || code || `HTTP ${status}`);
@@ -24,8 +26,8 @@ export function createApi({ base, token, fetchImpl }) {
     return fetch(url, { ...init, headers });
   });
 
-  async function req(path, { method = 'GET', accept, body } = {}) {
-    const headers = {};
+  async function req(path, { method = 'GET', accept, body, headers: extraHeaders } = {}) {
+    const headers = { ...(extraHeaders || {}) };
     if (!fetchImpl && token) headers.Authorization = `Bearer ${token}`;
     if (accept) headers.Accept = accept;
     if (body !== undefined) headers['Content-Type'] = 'application/ld+json';
@@ -59,6 +61,16 @@ export function createApi({ base, token, fetchImpl }) {
     installPackage: (payload) => req('/admin/apps', {
       method: 'POST', accept: 'application/ld+json', body: payload
     }).then(r => r.json()),
+    // POST /admin/model — hot additive publish of the core model (admin only, If-Match required).
+    // hash = fragmentHash served by GET /fragment (sha256 of the raw model.json).
+    publishCoreModel: ({ hash, model }) => req('/admin/model', {
+      method: 'POST', accept: 'application/ld+json', body: { model },
+      headers: { 'If-Match': `"${hash}"` }
+    }).then(r => r.json()),
+    // feature-detect of the channel: 401/403/405 mean it exists, 404 means absent (fallback = download)
+    adminModelAvailable: () => req('/admin/model', { method: 'GET', accept: 'application/ld+json' })
+      .then(() => true)
+      .catch(e => (e instanceof ApiError ? e.status !== 404 : false)),
     // POST /shacl/preview — read-only draft compilation + optional sample validation (screen 4)
     preview: (body) => req('/shacl/preview', { method: 'POST', accept: 'application/ld+json', body })
       .then(r => r.json())

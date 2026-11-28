@@ -81,6 +81,10 @@ test('rev 4.14 — ensureStructured: SQL-ish string → annexe-A object (no stri
   assert.deepEqual(ensureStructured('double precision'), { type: 'numeric' });
   assert.deepEqual(ensureStructured('timestamptz default now()'), { type: 'timestamptz', default: 'now()' });
   assert.deepEqual(ensureStructured("text check in ('OPEN','CLOSED')"), { type: 'text', check_in: ['OPEN', 'CLOSED'] });
+  // rev 4.31: quoted default survives the round-trip (was dropped → server saw column_modified)
+  assert.deepEqual(ensureStructured("text default 'OPEN' check in ('OPEN','IN_PROGRESS','RESOLVED','CLOSED')"),
+    { type: 'text', check_in: ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'], default: 'OPEN' });
+  assert.deepEqual(ensureStructured("text default 'OPEN'::text"), { type: 'text', default: 'OPEN' });
   assert.deepEqual(ensureStructured('bigint fk users(id)'), { type: 'bigint', fk: 'users' });
   assert.deepEqual(ensureStructured({ type: 'text', align: 'geo:lat' }), { type: 'text', align: 'geo:lat' });
   assert.equal(whitelistType('double precision'), 'numeric');

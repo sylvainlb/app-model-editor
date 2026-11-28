@@ -21,6 +21,15 @@ export function parseField(def) {
   if (fkm) { f.type = fkm[1].toLowerCase(); f.fk = fkm[2]; return f; }
   if (/\bbigserial\b/i.test(d)) { f.type = 'bigint'; f.serial = true; return f; }
   d = d.replace(/ \([^)]*\)\s*$/, '').trim(); // trailing comment in parentheses
+  // default 'OPEN' / default 'OPEN'::text / default now() — extracted AFTER check_in (server parity)
+  const defm = d.match(/^(.*?)\s+default\s+('[^']*'|\S+)\s*$/i);
+  if (defm) {
+    let v = defm[2].replace(/::\w+(\s+\w+)?\s*$/i, '').trim(); // strip SQL cast
+    const q = v.match(/^'(.*)'$/s);
+    if (q) v = q[1].replace(/''/g, "'");
+    f.default = v;
+    d = defm[1].trim();
+  }
   if (/\bnot\s+null\b/i.test(d)) f.not_null = true;
   if (/\bunique\b/i.test(d)) f.unique = true;
   const first = d.split(/\s+/)[0].toLowerCase();
@@ -173,8 +182,7 @@ export function ensureStructured(def) {
   if (f.unique) out.unique = true;
   if (f.check_in) out.check_in = f.check_in;
   if (f.fk) out.fk = f.fk;
-  const dm = String(def ?? '').match(/\bdefault\s+(\S+)\s*$/i);
-  if (dm && ['now()', 'true', 'false'].includes(dm[1].toLowerCase())) out.default = dm[1].toLowerCase();
+  if (f.default !== undefined) out.default = f.default; // rev 4.31: quoted defaults ('OPEN') round-trip, not just now()/true/false
   return out;
 }
 

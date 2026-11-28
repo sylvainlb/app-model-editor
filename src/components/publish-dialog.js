@@ -8,8 +8,11 @@
 // a broken submit; draft normalized + dialect-aware validation (no false errors on core).
 // rev 4.28: a NEW model (table not yet on the server) gets a REAL Publish button — it is sent to
 // E11 POST /admin/apps as a new package, which creates the LDP container /apps/<slug>/<table>/ and
-// publishes the contract. Only EXISTING core tables keep the note + download (core has no runtime
-// write channel in v1). Package sources keep the supersedes flow.
+// publishes the contract. Package sources keep the supersedes flow.
+// rev 4.29: EXISTING core tables get a REAL Publish button when the server exposes the hot channel
+// POST /admin/model (feature-detect: any status ≠ 404): additive-only, admin-only, If-Match = hash
+// from GET /fragment; 409 → "reload, modified meanwhile", 403 → "admin role required"; channel
+// absent → previous fallback (note + download model.json).
 // rev 4.23: the page states its PURPOSE up front ("publishing = your changes become the official
 // contract"), and for the core model offers a concrete action — download the modified model JSON —
 // instead of a missing button.
@@ -17,6 +20,7 @@ import { validateFragment } from '../lib/schema.js';
 import { diffStats } from '../lib/diff.js';
 import { normalizeForEdit } from '../lib/fiche.js';
 import { loadDraft, clearDraft, saveDraft } from '../lib/draft.js';
+import { corePublishErrorKey, corePublishBody } from '../lib/publish-core.js';
 
 const STYLES = `
   .pb-wrap { max-width: 1060px; margin: 0; padding: 4px 10px 30px; font-size: .92rem; }
@@ -68,6 +72,9 @@ export class PublishDialog extends HTMLElement {
     this._currentTurtle = contract.turtle || '';
     this._currentVersion = frag.version || null;
     this._slug = slug;
+    // rev 4.29: core branch — feature-detect of the hot channel POST /admin/model
+    // (any status ≠ 404 = present). Absent → current fallback (download model.json).
+    this._adminModelUp = slug ? false : await this.api.adminModelAvailable().catch(() => false);
     // rev 4.28: a core table that does NOT exist in the served model = a NEW model → real publish via E11
     this._isNewTable = !slug && !!this._table && !((this._base?.tables || {})[this._table]);
     this._clear();
@@ -154,9 +161,11 @@ export class PublishDialog extends HTMLElement {
     c2.appendChild(h2f);
 
     if (isCore && !this._isNewTable) {
-      // rev 4.19/4.23: EXISTING core table — no runtime write channel in v1: explain AND offer a
-      // concrete action (download the modified model.json for the server config)
-      const note = document.createElement('p'); note.className = 'pb-note'; note.textContent = t('pub.core.note');
+      // rev 4.29: EXISTING core table — if the server exposes POST /admin/model (feature-detect,
+      // any status ≠ 404), a real "Publish" button hot-applies the additive changes (admin only,
+      // If-Match = hash read via GET /fragment). Channel absent → previous fallback: explain +
+      // download the modified model.json for the server config.
+      const out = document.createElement('div'); out.id = 'out';
       const dl = document.createElement('button'); dl.textContent = '⬇ ' + t('pub.core.download');
       dl.onclick = () => {
         const blob = new Blob([JSON.stringify(this._fragment, null, 2)], { type: 'application/json' });
@@ -166,7 +175,29 @@ export class PublishDialog extends HTMLElement {
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       };
-      c2.append(note, dl);
+      if (this._adminModelUp) {
+        const note = document.createElement('p'); note.className = 'pb-note'; note.textContent = t('pub.core.channel');
+        const go = document.createElement('button'); go.className = 'pb-go'; go.id = 'go';
+        go.textContent = t('pub.submit');
+        go.disabled = !v.ok;
+        go.onclick = async () => {
+          out.innerHTML = '';
+          try {
+            // fresh hash right before sending (If-Match precondition)
+            const frag = await this.api.coreFragment();
+            const res = await this.api.publishCoreModel({ hash: frag.fragmentHash, ...corePublishBody(this._fragment) });
+            out.innerHTML = `<p class="pb-ok">${t('pub.core.ok', { hash: String(res.hash || '').slice(0, 12) })}</p>`;
+          } catch (e) {
+            const key = corePublishErrorKey(e.status);
+            const msg = key === 'pub.core.ko' ? `${e.status} ${e.code || ''}: ${e.message}` : '';
+            out.innerHTML = `<p class="pb-ko">${t(key, { message: msg })}</p>`;
+          }
+        };
+        c2.append(note, go, out, dl);
+      } else {
+        const note = document.createElement('p'); note.className = 'pb-note'; note.textContent = t('pub.core.note');
+        c2.append(note, dl);
+      }
     } else if (isCore && this._isNewTable) {
       // rev 4.28: NEW model → real "Publish" button via E11 (creates the LDP container + contract)
       const frag = { tables: { [this._table]: this._fragment.tables[this._table] } };

@@ -80,3 +80,36 @@ test('dspace:Error body → ApiError with code (422 schema_violation etc.)', asy
     return true;
   });
 });
+
+test('POST /admin/model — publishCoreModel sends If-Match + { model } and maps errors (409/403/422)', async () => {
+  const f = mockFetch({
+    'POST /admin/model': { status: 200, body: { hash: 'abc123', contract: { agreement_id: 'agr-core-model-abc', signature: 'sig', creates: ['sites'], alters: ['buildings.area_m2'] } } },
+    'GET /admin/model': { ok: false, status: 405, body: JSON.stringify({ code: 'MethodNotAllowed', message: 'GET not allowed' }) },
+    'GET /fragment': { body: { kind: 'core', fragmentHash: 'abc123', model: { tables: {} } } }
+  });
+  const api = createApi({ base: 'https://pod.example/', token: 'tok-admin', fetchImpl: f });
+  const frag = await api.coreFragment();
+  const res = await api.publishCoreModel({ hash: frag.fragmentHash, model: { tables: { buildings: {} } } });
+  assert.strictEqual(res.hash, 'abc123');
+  assert.deepStrictEqual(res.contract.creates, ['sites']);
+  const post = f.calls.find(c => c.opts.method === 'POST' && new URL(c.url).pathname === '/admin/model');
+  assert.strictEqual(post.opts.headers['If-Match'], '"abc123"', 'If-Match = quoted fragmentHash from GET /fragment');
+  assert.deepStrictEqual(JSON.parse(post.opts.body), { model: { tables: { buildings: {} } } }, 'body = { model } only');
+  assert.strictEqual(post.opts.headers.Authorization, undefined, 'fetchImpl injected → auth delegated to it');
+  // feature-detect: 405 → channel present
+  assert.strictEqual(await api.adminModelAvailable(), true);
+});
+
+test('adminModelAvailable — 404 means channel absent (fallback = download model.json)', async () => {
+  const f404 = mockFetch({}); // every route 404
+  const api404 = createApi({ base: 'https://pod.example/', token: 't', fetchImpl: f404 });
+  assert.strictEqual(await api404.adminModelAvailable(), false);
+  const f403 = mockFetch({ 'GET /admin/model': { ok: false, status: 403, body: JSON.stringify({ code: 'Forbidden', message: 'admin role required' }) } });
+  const api403 = createApi({ base: 'https://pod.example/', token: 't-alice', fetchImpl: f403 });
+  assert.strictEqual(await api403.adminModelAvailable(), true, '403 (alice) still proves the channel exists');
+  // error mapping of publishCoreModel
+  const f409 = mockFetch({ 'POST /admin/model': { ok: false, status: 409, body: JSON.stringify({ code: 'Conflict', message: 'If-Match stale' }) } });
+  const api409 = createApi({ base: 'https://pod.example/', token: 't', fetchImpl: f409 });
+  await assert.rejects(() => api409.publishCoreModel({ hash: 'old', model: {} }),
+    e => e instanceof ApiError && e.status === 409 && e.code === 'Conflict');
+});

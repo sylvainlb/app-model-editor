@@ -10,8 +10,10 @@ test('parseField: core model.json SQL-ish strings → structured field', () => {
   assert.deepEqual(parseField('bigserial'), { type: 'bigint', serial: true });
   assert.deepEqual(parseField('bigint fk users(id)'), { type: 'bigint', fk: 'users' });
   assert.deepEqual(parseField('double precision'), { type: 'double precision' });
-  assert.deepEqual(parseField("text default 'OPEN' check in ('OPEN','CLOSED')"), { type: 'text', check_in: ['OPEN', 'CLOSED'] });
-  assert.deepEqual(parseField('timestamptz default now()'), { type: 'timestamptz' });
+  // rev 4.31: default round-trips (quoted or not), extracted after check_in — server fieldSignature parity
+  assert.deepEqual(parseField("text default 'OPEN' check in ('OPEN','CLOSED')"), { type: 'text', check_in: ['OPEN', 'CLOSED'], default: 'OPEN' });
+  assert.deepEqual(parseField('timestamptz default now()'), { type: 'timestamptz', default: 'now()' });
+  assert.deepEqual(parseField("text default 'OPEN'::text"), { type: 'text', default: 'OPEN' });
   assert.deepEqual(parseField('text unique not null (comment)'), { type: 'text', unique: true, not_null: true });
 });
 

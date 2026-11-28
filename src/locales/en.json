@@ -193,5 +193,12 @@
  "profile.emptyTable": "This model has no fields yet — add the first one with the form above.",
  "pub.newpkg.note": "This model does not exist on the server yet: publishing creates it as the package “{slug}” — with its own LDP container /apps/{slug}/{table}/ and a published contract. Name of the package:",
  "pub.okNew": "✅ Published: new model “{table}” in package {slug} — LDP container /apps/{slug}/{table}/, contract at {url}",
- "profile.add.toggle": "Add a field"
+ "profile.add.toggle": "Add a field",
+ "pub.core.channel": "This server applies core-model changes live (additive only, admin role). “Publish” sends your model to POST /admin/model — the published contract at /shapes is updated without restart.",
+ "pub.core.ok": "✅ Core model published without restart — new hash {hash}. The contract at /shapes is up to date.",
+ "pub.core.409": "❌ The core model changed on the server in the meantime (409) — reload this page, reapply your changes, then publish again.",
+ "pub.core.403": "❌ Admin role required (403) — only an administrator can publish the core model.",
+ "pub.core.422": "❌ The server refused the change (422): v1 accepts additions only (new tables/columns) — no deletion or type change. {message}",
+ "pub.core.428": "❌ Missing precondition (428) — reload the page to fetch the current model hash.",
+ "pub.core.ko": "❌ Publishing failed: {message}"
 }

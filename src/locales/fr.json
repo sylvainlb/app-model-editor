@@ -193,5 +193,12 @@
  "profile.emptyTable": "Ce modèle n'a pas encore de champ — ajoutez le premier avec le formulaire ci-dessus.",
  "pub.newpkg.note": "Ce modèle n'existe pas encore sur le serveur : la publication le crée comme package « {slug} » — avec son propre conteneur LDP /apps/{slug}/{table}/ et un contrat publié. Nom du package :",
  "pub.okNew": "✅ Publié : nouveau modèle « {table} » dans le package {slug} — conteneur LDP /apps/{slug}/{table}/, contrat à {url}",
- "profile.add.toggle": "Ajouter un champ"
+ "profile.add.toggle": "Ajouter un champ",
+ "pub.core.channel": "Ce serveur applique les modifications du modèle cœur à chaud (additif uniquement, rôle admin). « Publier » envoie votre modèle à POST /admin/model — le contrat publié à /shapes est mis à jour sans redémarrage.",
+ "pub.core.ok": "✅ Modèle cœur publié sans redémarrage — nouveau hash {hash}. Le contrat à /shapes est à jour.",
+ "pub.core.409": "❌ Le modèle cœur a changé sur le serveur entre-temps (409) — rechargez cette page, réappliquez vos modifications, puis publiez à nouveau.",
+ "pub.core.403": "❌ Rôle admin requis (403) — seul un administrateur peut publier le modèle cœur.",
+ "pub.core.422": "❌ Le serveur a refusé la modification (422) : la v1 n'accepte que des ajouts (tables/colonnes nouvelles) — pas de suppression ni de changement de type. {message}",
+ "pub.core.428": "❌ Précondition manquante (428) — rechargez la page pour récupérer le hash courant du modèle.",
+ "pub.core.ko": "❌ Échec de la publication : {message}"
 }
