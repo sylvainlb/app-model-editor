@@ -1,4 +1,4 @@
-// diff.js — line-based text diff (écran 4/5: diff contrat courant vs brouillon). Pure — node --test.
+// diff.js — line-based text diff (screens 4/5: diff of current contract vs draft). Pure — node --test.
 // Simple LCS over lines; fragments/contracts are small (quotas: ≤10 tables, ≤200 fields).
 
 export function diffLines(a, b) {

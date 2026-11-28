@@ -1,4 +1,4 @@
-// gallery-view.js — écran 1 (galerie, J5): sources from GET /shapes/ (F3.6), semantic coverage
+// gallery-view.js — screen 1 (gallery, J5): sources from GET /shapes/ (F3.6), semantic coverage
 // computed from each fragment (GET /apps/<slug>/fragment, GET /fragment — F3.5), contract
 // availability from the index. Filters: slug, state, unannotated fields. "replaced" state from
 // supersedes (R1.6, C13).

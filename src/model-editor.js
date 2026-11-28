@@ -4,7 +4,7 @@
 // writes via E11 POST /admin/apps). Drafts stay in localStorage (R2.2).
 //
 // Props:  base (API origin, default = same origin), fetcher (default window.sibStore?.fetchAuthn
-//         then fetch), lang ('en'|'fr'), aiEndpoint (chantier 5 assistant, optional).
+//         then fetch), lang ('en'|'fr'), aiEndpoint (workstream 5 assistant, optional).
 // Usage:  <app-model-editor base="https://api.example.com/" lang="fr"></app-model-editor>
 import { createI18n } from './i18n.js';
 import { createApi } from './api.js';

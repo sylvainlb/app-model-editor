@@ -1,4 +1,4 @@
-// api.js — HTTP client for ext/shacl + E11 admin channel (chantier 2, §4.1: no own persistence,
+// api.js — HTTP client for ext/shacl + E11 admin channel (workstream 2, §4.1: no own persistence,
 // everything goes through existing APIs). Endpoints (contracts/ldp-shacl-api-v1.yaml):
 //   GET /shapes/                     source index (F3.6)
 //   GET /shapes                      core contract, Turtle (F3.4)
@@ -6,7 +6,7 @@
 //   GET /apps/<slug>/shapes          package contract, Turtle (F3.2)
 //   GET /apps/<slug>/fragment        raw fragment + hash + supersedes (F3.5)
 //   POST /apps/<slug>/validate[/<table>]  W3C validation report (F4.1)
-//   POST /admin/apps                 E11 install (écran 5, J6)
+//   POST /admin/apps                 E11 install (screen 5, J6)
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message || code || `HTTP ${status}`);
@@ -59,7 +59,7 @@ export function createApi({ base, token, fetchImpl }) {
     installPackage: (payload) => req('/admin/apps', {
       method: 'POST', accept: 'application/ld+json', body: payload
     }).then(r => r.json()),
-    // POST /shacl/preview — read-only draft compilation + optional sample validation (écran 4)
+    // POST /shacl/preview — read-only draft compilation + optional sample validation (screen 4)
     preview: (body) => req('/shacl/preview', { method: 'POST', accept: 'application/ld+json', body })
       .then(r => r.json())
   };

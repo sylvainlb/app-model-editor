@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Model editor as an embeddable Web Component (chantier 2, spec app-shape-editor.md rev 4): <app-model-editor> integrates into the host app (app-supervision). No own server, no own storage — model data lives on fap-ldp (fragments in app.app_packages via ext/shacl, contracts compiled server-side, writes via E11 POST /admin/apps). Vanilla components, English pivot, locales in src/locales/.",
+  "description": "Model editor as an embeddable Web Component (workstream 2, spec app-shape-editor.md rev 4): <app-model-editor> integrates into the host app (app-supervision). No own server, no own storage — model data lives on fap-ldp (fragments in app.app_packages via ext/shacl, contracts compiled server-side, writes via E11 POST /admin/apps). Vanilla components, English pivot, locales in src/locales/.",
   "main": "src/index.js",
   "module": "src/index.js",
   "exports": {

@@ -1,6 +1,6 @@
-// arbitration.js — journal d'arbitrage humain de l'assistant IA (écran 3, C11):
-// une proposition est acceptée ou refusée, JAMAIS appliquée en silence ; une proposition
-// refusée n'apparaît jamais dans le fragment. Pure logic with injectable storage — node --test.
+// arbitration.js — human arbitration journal of the AI assistant (screen 3, C11):
+// a proposal is accepted or refused, NEVER applied silently; a refused proposal
+// never appears in the fragment. Pure logic with injectable storage — node --test.
 
 export function createJournal(storage, key = 'app-model-editor:arbitration') {
   function read() {

@@ -27,10 +27,10 @@ test('endpoints map to the ext/shacl contract (F3.2/F3.5/F3.6/F4.1)', async () =
     'GET /shapes/': { body: { sources: [] } },
     'GET /shapes': { text: '@prefix sh: …', headers: { ETag: 'W/"abc"' } },
     'GET /fragment': { body: { kind: 'core', model: { tables: {} } } },
-    'GET /apps/flotte/shapes': { text: 'TURTLE', headers: { ETag: 'W/"def"' } },
-    'GET /apps/flotte/fragment': { body: { slug: 'flotte', model: {} } },
-    'POST /apps/flotte/validate': { body: { 'sh:conforms': true } },
-    'POST /apps/flotte/vehicules/validate': { body: { 'sh:conforms': false } },
+    'GET /apps/fleet/shapes': { text: 'TURTLE', headers: { ETag: 'W/"def"' } },
+    'GET /apps/fleet/fragment': { body: { slug: 'fleet', model: {} } },
+    'POST /apps/fleet/validate': { body: { 'sh:conforms': true } },
+    'POST /apps/fleet/vehicles/validate': { body: { 'sh:conforms': false } },
     'POST /admin/apps': { status: 201, body: { slug: 'x', state: 'installed' } }
   });
   const api = createApi({ base: 'https://pod.example/', token: 'tok', fetchImpl: f });
@@ -39,18 +39,18 @@ test('endpoints map to the ext/shacl contract (F3.2/F3.5/F3.6/F4.1)', async () =
   assert.strictEqual(c.turtle, '@prefix sh: …');
   assert.strictEqual(c.etag, 'W/"abc"');
   await api.coreFragment();
-  const pc = await api.contract('flotte');
+  const pc = await api.contract('fleet');
   assert.strictEqual(pc.turtle, 'TURTLE');
-  await api.fragment('flotte');
-  const rep = await api.validate('flotte', null, { '@graph': [] });
+  await api.fragment('fleet');
+  const rep = await api.validate('fleet', null, { '@graph': [] });
   assert.strictEqual(rep['sh:conforms'], true);
-  await api.validate('flotte', 'vehicules', {});
+  await api.validate('fleet', 'vehicles', {});
   await api.installPackage({ slug: 'x', version: '1.0.0', model_fragment: { tables: {} } });
   const paths = f.calls.map(c => `${c.opts.method || 'GET'} ${new URL(c.url).pathname}`);
   assert.deepStrictEqual(paths, [
     'GET /shapes/', 'GET /shapes', 'GET /fragment',
-    'GET /apps/flotte/shapes', 'GET /apps/flotte/fragment',
-    'POST /apps/flotte/validate', 'POST /apps/flotte/vehicules/validate', 'POST /admin/apps'
+    'GET /apps/fleet/shapes', 'GET /apps/fleet/fragment',
+    'POST /apps/fleet/validate', 'POST /apps/fleet/vehicles/validate', 'POST /admin/apps'
   ]);
   // fetchImpl injected (sibStore.fetchAuthn in the host app) → auth delegated, no header added
   assert.strictEqual(f.calls[0].opts.headers.Authorization, undefined);

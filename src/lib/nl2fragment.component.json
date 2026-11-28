@@ -1,6 +1,6 @@
 {
   "@context": {
-    "cmp": "https://exemple.atelier/ns/component#",
+    "cmp": "https://example.workshop/ns/component#",
     "app": "https://<pod>/ns/app/ai_drafts#"
   },
   "@type": "cmp:AiComponent",

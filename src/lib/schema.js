@@ -1,5 +1,5 @@
-// schema.js — client-side validation of a model fragment against annexe A v0.4 (écran 3
-// "validation à la saisie", écran 4 "rapport en langage clair"). Pure, no DOM — node --test.
+// schema.js — client-side validation of a model fragment against annex A v0.4 (screen 3
+// "validation on input", screen 4 "plain-language report"). Pure, no DOM — node --test.
 // Mirrors ext/model-injection/nodes/lib/fragment.js (v0.4 whitelists + rules).
 
 export const NAME_RE = /^[a-z][a-z0-9_]{0,62}$/;
@@ -28,7 +28,7 @@ function labelI18nErrors(v, path, errors) {
   }
 }
 
-// → { ok: boolean, errors: [{ path, message }] } — plain-language report (écran 4)
+// → { ok: boolean, errors: [{ path, message }] } — plain-language report (screen 4)
 export function validateFragment(fragment, rawBytes) {
   const errors = [];
   const err = (path, message) => errors.push({ path, message });

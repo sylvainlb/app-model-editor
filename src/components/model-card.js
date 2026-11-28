@@ -1,7 +1,7 @@
-// model-card.js — écran 2 (fiche de modèle, J5, read-only): tables as tabs, fields table with
+// model-card.js — screen 2 (model card, J5, read-only): tables as tabs, fields table with
 // type / cardinality / closed values / FK / semantic column; "contract" tab shows the compiled
 // SHACL in Turtle, read-only, with its hash (R2.3); "JSON source" tab = expert view of the
-// fragment (F3.5). Editing is J6 (écrans 3–5) — nothing here mutates anything.
+// fragment (F3.5). Editing is J6 (screens 3–5) — nothing here mutates anything.
 import { isServiceField, semanticOf, physicalTable, nsIri } from '../lib/profile.js';
 
 export class ModelCard extends HTMLElement {

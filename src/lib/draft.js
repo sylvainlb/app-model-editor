@@ -1,6 +1,6 @@
-// draft.js — local draft persistence (R2.2): brouillon persisté localement (localStorage),
-// récupération après fermeture accidentelle, aucun envoi au serveur sans confirmation.
-// The editor has no backend of its own (§4.1): drafts never leave the browser until écran 5.
+// draft.js — local draft persistence (R2.2): the draft is stored locally (localStorage),
+// recovered after an accidental close, never sent to the server without confirmation.
+// The editor has no backend of its own (§4.1): drafts never leave the browser until screen 5.
 const PREFIX = 'app-model-editor:draft:';
 
 export function draftKey(source) {

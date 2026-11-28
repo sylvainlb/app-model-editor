@@ -1,4 +1,4 @@
-// ai-assistant.js — J7 panel: NL2fragment + align proposals from the chantier-5 IA stack.
+// ai-assistant.js — J7 panel: NL2fragment + align proposals from the workstream-5 AI stack.
 // The conversation NEVER hides the artefacts (R2.4): the real fragment and the real compiled
 // contract stay visible; proposals land in the arbitration journal as pending cards and are
 // applied to the draft only on explicit accept (C11).
@@ -14,7 +14,7 @@ export class AiAssistant extends HTMLElement {
 
   async render() {
     const endpoint = this.aiEndpoint || localStorage.getItem('app-model-editor:ai') || '';
-    this.innerHTML = `<h3>IA assistant (chantier 5)</h3>
+    this.innerHTML = `<h3>AI assistant (workstream 5)</h3>
       <p><input id="q" size="60" placeholder="describe the model you need…"> <button id="go">ask</button></p>
       <div id="conv"></div>`;
     const conv = this.querySelector('#conv');

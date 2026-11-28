@@ -1,8 +1,8 @@
-// profile-editor.js — écran 3 (éditeur du profil sémantique, J6): mode guidé (choix des 3 clés
-// par champ non annoté + propositions IA arbitrées) et mode expert (JSON complet, validation
-// annexe A v0.4 à la saisie). Invariants continus : schéma respecté, champs de service non
-// éditables, noms de tables réservés refusés. Brouillon en localStorage (R2.2), aucun envoi
-// serveur sans l'écran 5.
+// profile-editor.js — screen 3 (semantic profile editor, J6): guided mode (choosing the 3 keys
+// per unannotated field + arbitrated AI proposals) and expert mode (full JSON, validation
+// against annex A v0.4 on input). Continuous invariants: schema respected, service fields not
+// editable, reserved table names refused. Draft in localStorage (R2.2), nothing sent to the
+// server before screen 5.
 import { validateFragment, RESERVED_TABLES } from '../lib/schema.js';
 import { isServiceField, isAnnotated } from '../lib/profile.js';
 import { saveDraft, loadDraft } from '../lib/draft.js';
@@ -48,7 +48,7 @@ export class ProfileEditor extends HTMLElement {
   }
 
   async proposeAlignment(table, field) {
-    // J7: ask the chantier-5 assistant endpoint; the proposal is recorded PENDING in the
+    // J7: ask the workstream-5 assistant endpoint; the proposal is recorded PENDING in the
     // arbitration journal and applied only on explicit accept (C11) — never silently.
     const endpoint = this.aiEndpoint || localStorage.getItem('app-model-editor:ai') || '';
     try {
@@ -92,7 +92,7 @@ export class ProfileEditor extends HTMLElement {
     const v = validateFragment(this._fragment);
     const banner = document.createElement('div');
     banner.className = v.ok ? 'ok' : 'ko';
-    banner.textContent = v.ok ? 'fragment valid (annexe A v0.4)' : `${v.errors.length} schema error(s)`;
+    banner.textContent = v.ok ? 'fragment valid (annex A v0.4)' : `${v.errors.length} schema error(s)`;
     this.appendChild(banner);
     if (!v.ok) {
       const ul = document.createElement('ul');
@@ -108,7 +108,7 @@ export class ProfileEditor extends HTMLElement {
         try {
           const parsed = JSON.parse(ta.value);
           const vv = validateFragment(parsed);
-          if (vv.ok) { this._fragment = parsed; this.persist(); banner.className = 'ok'; banner.textContent = 'fragment valid (annexe A v0.4)'; }
+          if (vv.ok) { this._fragment = parsed; this.persist(); banner.className = 'ok'; banner.textContent = 'fragment valid (annex A v0.4)'; }
           else { banner.className = 'ko'; banner.textContent = `${vv.errors.length} schema error(s) — draft NOT saved until valid`; }
         } catch { banner.className = 'ko'; banner.textContent = 'invalid JSON'; }
       };
@@ -125,7 +125,7 @@ export class ProfileEditor extends HTMLElement {
         <select data-k="node_kind"><option value="">node_kind…</option><option value="literal">literal</option><option value="iri">iri</option></select>
         <label><input type="checkbox" data-k="lang"> lang</label>
         <input data-k="align" placeholder="align (geo:lat, dcterms:…)" size="24">
-        <button data-ai>propose (IA)</button>`;
+        <button data-ai>propose (AI)</button>`;
       row.querySelectorAll('[data-k]').forEach(el => el.onchange = () => {
         const k = el.dataset.k;
         this.setKey(u.table, u.field, k, el.type === 'checkbox' ? el.checked : (el.value || undefined));
@@ -137,13 +137,13 @@ export class ProfileEditor extends HTMLElement {
     if (!this.unannotated().length) list.innerHTML = '<p>all fields annotated ✔</p>';
     this.appendChild(list);
 
-    // pending IA proposals — accept/refuse, never silent (C11)
+    // pending AI proposals — accept/refuse, never silent (C11)
     const pend = this._journal.list().filter(e => e.status === 'pending');
     for (const e of pend) {
       const card = document.createElement('div');
       card.className = 'proposal';
       card.innerHTML = `<span>${e.summary}</span>
-        <input id="pv-${e.id}" placeholder="IRI proposée">
+        <input id="pv-${e.id}" placeholder="proposed IRI">
         <button data-a>accept</button> <button data-r>refuse</button>`;
       card.querySelector('[data-a]').onclick = () => this.acceptProposal(e.id, card.querySelector(`#pv-${e.id}`).value || undefined);
       card.querySelector('[data-r]').onclick = () => this.refuseProposal(e.id);

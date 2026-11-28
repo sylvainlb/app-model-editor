@@ -1,7 +1,7 @@
-// ai.js — J7 assistant client (NL2fragment + align proposals). J18 (rev spec chantier 4/5) :
-// the LLM inference lives ONLY on the chantier 5 stack — askAssistantViaPile goes through
+// ai.js — J7 assistant client (NL2fragment + align proposals). J18 (rev spec workstreams 4/5):
+// the LLM inference lives ONLY on the workstream 5 stack — askAssistantViaPile goes through
 // POST /ai/run with the embedded system component nl2fragment.component.json (one call layer,
-// F7.4). GUARDRAIL unchanged: any proposed fragment is validated against annexe A v0.4 BEFORE
+// F7.4). GUARDRAIL unchanged: any proposed fragment is validated against annex A v0.4 BEFORE
 // being proposed, and every proposal goes through the arbitration journal (C11, R2.4).
 // Pure/testable with an injected fetch.
 import { validateFragment } from './schema.js';
@@ -19,7 +19,7 @@ export async function askAssistant({ endpoint, prompt, context, fetchImpl }) {
   const out = await res.json();
   const proposals = [];
   if (out.fragment) {
-    // NL2fragment: the proposed draft must be schema-valid before insertion (parcours B)
+    // NL2fragment: the proposed draft must be schema-valid before insertion (path B)
     const v = validateFragment(out.fragment);
     proposals.push(v.ok
       ? { kind: 'nl2fragment', summary: out.summary || 'proposed fragment', payload: { fragment: out.fragment }, valid: true }
@@ -31,10 +31,10 @@ export async function askAssistant({ endpoint, prompt, context, fetchImpl }) {
   return { proposals };
 }
 
-// askAssistantViaPile — J18 : NL2fragment via la pile IA (POST /ai/run), une seule couche
-// d'appel. The request (prompt + real fragment, R2.4) is posted as an ai_drafts resource,
-// the system component runs on it (perResource, texte -> app:response), and the proposal is
-// read back from the patched resource (annexe C: the 200 body never carries raw model output).
+// askAssistantViaPile — J18: NL2fragment via the AI stack (POST /ai/run), a single call
+// layer. The request (prompt + real fragment, R2.4) is posted as an ai_drafts resource,
+// the system component runs on it (perResource, text -> app:response), and the proposal is
+// read back from the patched resource (annex C: the 200 body never carries raw model output).
 export async function askAssistantViaPile({ base, token, prompt, context, locale = 'en', model, fetchImpl }) {
   const doFetch = fetchImpl || ((...a) => fetch(...a));
   const root = base.replace(/\/?$/, '');
@@ -42,7 +42,7 @@ export async function askAssistantViaPile({ base, token, prompt, context, locale
   if (token) headers.Authorization = `Bearer ${token}`;
   const component = { ...NL2FRAGMENT, 'cmp:model': model || NL2FRAGMENT['cmp:model'] };
 
-  // 1. contexte réel publié en brouillon IA (table ai_drafts du déploiement)
+  // 1. real context posted as an AI draft (ai_drafts table of the deployment)
   const draftRes = await doFetch(root + '/ai_drafts/', {
     method: 'POST', headers,
     body: JSON.stringify({ 'app:request': JSON.stringify({ prompt, context }) })
@@ -50,7 +50,7 @@ export async function askAssistantViaPile({ base, token, prompt, context, locale
   if (!draftRes.ok) throw new Error('ai_drafts POST HTTP ' + draftRes.status);
   const source = draftRes.headers.get('Location') || (root + '/ai_drafts/' + encodeURIComponent(prompt.slice(0, 16)));
 
-  // 2. exécution via la pile — composant en brouillon = exécution de test (annexe C)
+  // 2. execution via the stack — component in draft = test execution (annex C)
   const runRes = await doFetch(root + '/ai/run', {
     method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify({ componentDraft: component, source, locale })
@@ -61,7 +61,7 @@ export async function askAssistantViaPile({ base, token, prompt, context, locale
     throw new Error(`ai/run ${runRes.status} ${code}: ${message}`);
   }
 
-  // 3. relecture de la proposition écrite (PATCH app:response sur la ressource source)
+  // 3. read back the written proposal (PATCH app:response on the source resource)
   const docRes = await doFetch(source, { headers: { ...headers, Accept: 'application/ld+json' } });
   const doc = await docRes.json();
   const responseKey = Object.keys(doc).find(k => k.endsWith('#response'));

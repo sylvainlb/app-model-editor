@@ -1,35 +1,35 @@
-# app-model-editor — éditeur de modèles avec profil sémantique (chantier 2)
+# app-model-editor — model editor with semantic profile (workstream 2)
 
-Spec : `spec/app-shape-editor.md` rev 4, §4 (écrans 1–5, jalons J5–J7). Dépôt **indépendant** du
-front : Web Components vanilla, zéro dépendance, ES modules. Anglais pivot (R2.1), locales dans
+Spec: `spec/app-shape-editor.md` rev 4, §4 (screens 1–5, milestones J5–J7). Repository **independent** of the
+frontend: vanilla Web Components, zero dependencies, ES modules. English pivot (R2.1), locales in
 `src/locales/` (`?lang=fr`).
 
-## Positionnement
+## Positioning
 
-L'éditeur manipule le **fragment de modèle** (source de vérité) et montre la **SHACL compilée en
-lecture seule** (R2.3 — jamais présentée comme éditable). Aucune persistance propre côté serveur :
-tout passe par les API existantes — `ext/shacl` (contrats, fragments, index, validation) et le
-canal admin E11 (`POST /admin/apps`). Les brouillons vivent en `localStorage` uniquement (R2.2),
-aucun envoi au serveur sans confirmation explicite (écran 5).
+The editor manipulates the **model fragment** (source of truth) and shows the **compiled SHACL in
+read-only** (R2.3 — never presented as editable). No server-side persistence of its own:
+everything goes through the existing APIs — `ext/shacl` (contracts, fragments, index, validation) and the
+E11 admin channel (`POST /admin/apps`). Drafts live in `localStorage` only (R2.2),
+nothing is sent to the server without explicit confirmation (screen 5).
 
-## Écrans (J5, J6, J7 livrés)
+## Screens (J5, J6, J7 delivered)
 
-L'assistant IA (J7, `feat/j7-ai-assistant`) appelle le endpoint du chantier 5 (`?ai=<url>`) ;
-toute proposition de fragment est validée contre l'annexe A v0.4 **avant** d'être proposée, et
-passe par le journal d'arbitrage (accepté/refusé, jamais appliqué en silence — C11).
+The AI assistant (J7, `feat/j7-ai-assistant`) calls the workstream 5 endpoint (`?ai=<url>`) ;
+every fragment proposal is validated against annex A v0.4 **before** being proposed, and
+goes through the arbitration journal (accepted/refused, never applied silently — C11).
 
-| Écran | Statut | Contenu |
+| Screen | Status | Contents |
 |---|---|---|
-| 1 — Galerie | ✅ J5 (`feat/j5-gallery-model-card`) | Sources via `GET /shapes/` (F3.6), état incl. `replaced` via `supersedes` (R1.6/C13), couverture sémantique par fragment (F3.5), filtres slug/état/champ non annoté |
-| 2 — Fiche de modèle | ✅ J5 | Tables en onglets, champs (type, cardinalité, valeurs fermées, FK), colonne sémantique, contrat Turtle en lecture seule + hash, source JSON en mode expert |
-| 3 — Profil sémantique | ✅ J6 (`feat/j6-semantic-profile-editor`) | Modes guidé/expert, validation annexe A v0.4 à la saisie (`src/lib/schema.js`), invariants continus, journal d'arbitrage IA (C11) |
-| 4 — Zone de test | ✅ J6 | Validation schéma en langage clair, preview contrat brouillon via `POST /shacl/preview` + diff, jeu d'essai rejoué (mini-régression F5.1) |
-| 5 — Publication | ✅ J6 | Diff fragment + diff contrat + rejou échantillons, MINEUR/MAJEUR, `supersedes` dans le fragment, `POST /admin/apps` (409 E11 v1 géré) |
+| 1 — Gallery | ✅ J5 (`feat/j5-gallery-model-card`) | Sources via `GET /shapes/` (F3.6), state incl. `replaced` via `supersedes` (R1.6/C13), semantic coverage per fragment (F3.5), filters slug/state/unannotated field |
+| 2 — Model card | ✅ J5 | Tables as tabs, fields (type, cardinality, closed values, FK), semantic column, Turtle contract read-only + hash, JSON source in expert mode |
+| 3 — Semantic profile | ✅ J6 (`feat/j6-semantic-profile-editor`) | Guided/expert modes, annex A v0.4 validation on input (`src/lib/schema.js`), continuous invariants, AI arbitration journal (C11) |
+| 4 — Test zone | ✅ J6 | Plain-language schema validation, draft contract preview via `POST /shacl/preview` + diff, sample dataset replayed (mini-regression F5.1) |
+| 5 — Publish | ✅ J6 | Fragment diff + contract diff + sample replay, `MINOR`/`MAJOR` bump kind (enum values), `supersedes` in the fragment, `POST /admin/apps` (409 E11 v1 handled) |
 
-## Intégration dans l'interface (web component embarqué)
+## Integration in the UI (embedded web component)
 
-L'éditeur n'a **pas de serveur à part** : c'est une bibliothèque de web components vanilla,
-embarquée dans l'app hôte (`app-supervision`), comme `@facis/app-ui-editor`.
+The editor has **no server of its own**: it is a library of vanilla web components,
+embedded in the host app (`app-supervision`), like `@facis/app-ui-editor`.
 
 ```js
 import '@facis/app-model-editor';            // registers <app-model-editor>
@@ -40,24 +40,24 @@ import '@facis/app-model-editor/styles.css';
 <app-model-editor base="https://api.example.com/" lang="fr" ai-endpoint="https://…/assistant"></app-model-editor>
 ```
 
-- `base` : origine de l'API fap-ldp (défaut = même origine). Les routes `ext/shacl`
+- `base`: origin of the fap-ldp API (default = same origin). The `ext/shacl` routes
   (`/shapes`, `/shapes/`, `/fragment`, `/apps/<slug>/shapes|fragment|validate`,
-  `/shacl/preview`) passent par le `handle` racine de caddy → ORCE → middleware `ext/shacl`
-  (réservées côté cœur par le patch A.2) : aucun changement caddy.
-- `fetcher` : par défaut `window.sibStore.fetchAuthn` (auth de l'app hôte), sinon `fetch` +
+  `/shacl/preview`) go through the caddy root `handle` → ORCE → `ext/shacl` middleware
+  (reserved in core by patch A.2): no caddy change.
+- `fetcher`: by default `window.sibStore.fetchAuthn` (host app auth), otherwise `fetch` +
   `Authorization: Bearer <token>`.
-- **Toutes les données sont sur fap-ldp** : fragments dans `app.app_packages` (lus via
-  `ext/shacl`), contrats SHACL compilés côté serveur, écritures via E11 `POST /admin/apps`.
-  Aucun stockage propre ; seuls les brouillons sont en `localStorage` (R2.2).
-- Menu : route `model-editor` dans l'`orbit.json` de l'app hôte + ligne `app.features`
-  (`route='/model-editor'`, `in_menu=true`, `role_min='admin'` — la publication est
-  admin-only en v1 ; la lecture des contrats est ouverte à tout utilisateur authentifié).
+- **All data lives on fap-ldp**: fragments in `app.app_packages` (read via
+  `ext/shacl`), SHACL contracts compiled server-side, writes via E11 `POST /admin/apps`.
+  No own storage; only drafts are in `localStorage` (R2.2).
+- Menu: `model-editor` route in the host app's `orbit.json` + `app.features` line
+  (`route='/model-editor'`, `in_menu=true`, `role_min='admin'` — publishing is
+  admin-only in v1; reading contracts is open to any authenticated user).
 
 ## Dev / tests
 
 ```bash
-npm test    # node --test tck/  (logique pure : schéma annexe A v0.4, diff, arbitrage, router, API mockée)
+npm test    # node --test tck/  (pure logic: annex A v0.4 schema, diff, arbitration, router, mocked API)
 ```
 
-En dev, on l'embarque dans l'app hôte (`app-supervision`, `npm run dev`) ; pas de serveur
-standalone.
+In dev, it is embedded in the host app (`app-supervision`, `npm run dev`); no standalone
+server.

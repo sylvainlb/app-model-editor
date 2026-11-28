@@ -1,7 +1,7 @@
-// publish-dialog.js — écran 5 (J6): dialog de vérification (diff fragment, diff contrat compilé,
-// rejou du jeu d'essai, choix MINEUR/MAJEUR) puis soumission au canal E11 (POST /admin/apps).
-// E11 v1: pas d'upgrade de slug (409) → on publie un NOUVEAU package dont le fragment porte
-// supersedes: "<slug>@<version>" (R1.6). Rien n'est envoyé sans confirmation explicite (R2.2).
+// publish-dialog.js — screen 5 (J6): review dialog (fragment diff, compiled contract diff,
+// sample dataset replay, MINOR/MAJOR bump-kind choice) then submission to the E11 channel (POST /admin/apps).
+// E11 v1: no slug upgrade (409) → we publish a NEW package whose fragment carries
+// supersedes: "<slug>@<version>" (R1.6). Nothing is sent without explicit confirmation (R2.2).
 import { validateFragment } from '../lib/schema.js';
 import { diffFragment, diffStats } from '../lib/diff.js';
 import { loadDraft, clearDraft } from '../lib/draft.js';
@@ -33,7 +33,7 @@ export class PublishDialog extends HTMLElement {
     const m = String(v || '0.0.0').match(/^(\d+)\.(\d+)\.(\d+)$/);
     if (!m) return '1.0.0';
     const [a, b, c] = [ +m[1], +m[2], +m[3] ];
-    return kind === 'MAJEUR' ? `${a + 1}.0.0` : kind === 'MINEUR' ? `${a}.${b + 1}.0` : `${a}.${b}.${c + 1}`;
+    return kind === 'MAJOR' ? `${a + 1}.0.0` : kind === 'MINOR' ? `${a}.${b + 1}.0` : `${a}.${b}.${c + 1}`;
   }
 
   async render() {
@@ -49,12 +49,12 @@ export class PublishDialog extends HTMLElement {
     const s = document.createElement('section');
     s.innerHTML = `
       <h3>Checks</h3>
-      <p class="${v.ok ? 'ok' : 'ko'}">fragment vs annexe A v0.4: ${v.ok ? 'valid' : v.errors.length + ' error(s) — publication blocked'}</p>
+      <p class="${v.ok ? 'ok' : 'ko'}">fragment vs annex A v0.4: ${v.ok ? 'valid' : v.errors.length + ' error(s) — publication blocked'}</p>
       <p>fragment diff: +${fs.added} / −${fs.removed} lines</p>
-      <p>game d'essai: ${this._samples.length} sample(s) will be replayed</p>
-      <label>version bump: <select id="bump"><option>MINEUR</option><option>MAJEUR</option></select></label>
+      <p>sample dataset: ${this._samples.length} sample(s) will be replayed</p>
+      <label>version bump: <select id="bump"><option>MINOR</option><option>MAJOR</option></select></label>
       <p>new package slug: <input id="newslug" value="${this._slug ? this._slug + '_v2' : 'new_app'}"></p>
-      ${this._slug ? `<p>supersedes: <code>"${this._slug}@${this._currentVersion || '?'}"</code> (R1.6, dans le fragment)</p>` : ''}
+      ${this._slug ? `<p>supersedes: <code>"${this._slug}@${this._currentVersion || '?'}"</code> (R1.6, in the fragment)</p>` : ''}
       <button id="go" ${v.ok ? '' : 'disabled'}>Submit to POST /admin/apps (E11)</button>
       <div id="out"></div>`;
     this.appendChild(s);
@@ -71,7 +71,7 @@ export class PublishDialog extends HTMLElement {
       // replay samples against the draft contract before submitting
       for (const sample of this._samples) {
         try { const pv = await this.api.preview({ fragment: this._fragment, slug: this._slug, data: sample });
-          if (pv.report && !pv.report['sh:conforms']) { out.innerHTML = `<p class="ko">sample non-conforme — publication blocked</p>`; return; }
+          if (pv.report && !pv.report['sh:conforms']) { out.innerHTML = `<p class="ko">non-conforming sample — publication blocked</p>`; return; }
         } catch (e) { out.innerHTML = `<p class="ko">${e.message}</p>`; return; }
       }
       const fragment = { ...this._fragment };
@@ -85,7 +85,7 @@ export class PublishDialog extends HTMLElement {
       try {
         const res = await this.api.installPackage(payload);
         clearDraft(this._source);
-        out.innerHTML = `<p class="ok">published: ${res.slug} (${res.state}) — contrat exposé sur /apps/${res.slug}/shapes</p>`;
+        out.innerHTML = `<p class="ok">published: ${res.slug} (${res.state}) — contract exposed at /apps/${res.slug}/shapes</p>`;
       } catch (e) {
         out.innerHTML = `<p class="ko">${e.status} ${e.code}: ${e.message}</p>`;
       }

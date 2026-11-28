@@ -7,7 +7,7 @@ export function isServiceField(name, table) {
   return SERVICE_FIELDS.includes(name) || (table.contract_exclude || []).includes(name);
 }
 
-// A field is "annotated" when it carries at least one semantic key (spec §4.2 écran 1:
+// A field is "annotated" when it carries at least one semantic key (spec §4.2 screen 1:
 // coverage = proportion of annotated fields).
 export function isAnnotated(field) {
   return !!(field && (field.node_kind || field.lang === true || field.align || field.label_i18n));
@@ -35,7 +35,7 @@ export function nsIri(baseIri, slug, table) {
   return `${baseIri}ns/app/${physicalTable(slug, table)}#`;
 }
 
-// Semantic summary of one field for the fiche's semantic column (écran 2)
+// Semantic summary of one field for the model card's semantic column (screen 2)
 export function semanticOf(field, baseIri, slug, table, name) {
   const local = nsIri(baseIri, slug, table) + name;
   return {
