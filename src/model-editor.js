@@ -15,13 +15,15 @@ import './components/profile-editor.js';
 import './components/test-zone.js';
 import './components/publish-dialog.js';
 import './components/ai-assistant.js';
+import './components/sources-view.js';
 
 const VIEW_TAG = {
   gallery: 'gallery-view',
   card: 'model-card',
   edit: 'profile-editor',
   test: 'test-zone',
-  publish: 'publish-dialog'
+  publish: 'publish-dialog',
+  source: 'sources-view'
 };
 
 export class ModelEditor extends HTMLElement {
@@ -37,7 +39,14 @@ export class ModelEditor extends HTMLElement {
     // shown on /model-editor, hidden on the public /model-registry (override: show-sources attr)
     this.showSources = this.hasAttribute('show-sources') || (typeof location !== 'undefined' && location.pathname.startsWith('/model-editor'));
     // rev 4.7: deep link — restore the view from the query string (?view=card&source=core&table=buildings)
-    if (typeof location !== 'undefined' && location.search) this._state = stateFromUrl(location.search);
+    // rev 4.32: on the /data-sources host route the initial view is 'source' (data servers);
+    // deep link ?view=source&server=… opens one server directly
+    if (typeof location !== 'undefined' && location.pathname.startsWith('/data-sources')) {
+      const fromUrl = stateFromUrl(location.search);
+      this._state = fromUrl.view === 'source' ? fromUrl : { view: 'source', source: null, table: null, server: null };
+    } else if (typeof location !== 'undefined' && location.search) {
+      this._state = stateFromUrl(location.search);
+    }
     this.fetcher = this.fetcher || (typeof window !== 'undefined' && window.sibStore?.fetchAuthn) || null;
     this.i18n = createI18n(this.lang);
     this.api = createApi({ base: this.base, token: this.token, fetchImpl: this.fetcher });
@@ -63,8 +72,10 @@ export class ModelEditor extends HTMLElement {
     this.innerHTML = '';
     const h1 = document.createElement('h1');
     // rev 4.9: page title follows the host route — public registry vs admin editor
+    // rev 4.32: /data-sources → data sources title
     const isRegistry = typeof location !== 'undefined' && location.pathname.startsWith('/model-registry');
-    h1.textContent = this.i18n.t(isRegistry ? 'app.title.registry' : 'app.title');
+    const isDataSources = typeof location !== 'undefined' && location.pathname.startsWith('/data-sources');
+    h1.textContent = this.i18n.t(isDataSources ? 'app.title.sources' : isRegistry ? 'app.title.registry' : 'app.title');
     this.appendChild(h1);
     const tag = VIEW_TAG[this._state.view];
     const el = document.createElement(tag);
@@ -73,6 +84,7 @@ export class ModelEditor extends HTMLElement {
     el.apiBase = this.base;
     if (this._state.source) el.source = this._state.source;
     if (this._state.table) el.table = this._state.table;
+    if (this._state.server) el.server = this._state.server;
     if (tag === 'gallery-view') el.showSources = this.showSources;
     if (this.aiEndpoint) el.aiEndpoint = this.aiEndpoint;
     el.addEventListener('navigate', this.onNavigate);

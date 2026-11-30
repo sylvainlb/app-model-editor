@@ -63,7 +63,7 @@ export function stateLabel(source, replaced) {
   return source.state; // installed | drift | revoked
 }
 
-// rev 4.14 (écran 3): editable business fields of a fragment, unannotated first —
+// rev 4.14 (screen 3): editable business fields of a fragment, unannotated first —
 // pure, unit-tested. Service/excluded fields are never editable (R1.4).
 export function editableFields(fragment) {
   const out = [];
@@ -76,7 +76,7 @@ export function editableFields(fragment) {
   return out.sort((a, b) => Number(a.annotated) - Number(b.annotated));
 }
 
-// rev 4.15 (écran 3): tables a business user may describe = non-internal tables only
+// rev 4.15 (screen 3): tables a business user may describe = non-internal tables only
 // (internal = server system tables, annexe A v0.5 — never editable as business objects).
 export function editableTables(fragment) {
   return Object.entries(fragment?.tables || {})
@@ -89,7 +89,7 @@ export function internalTableCount(fragment) {
   return Object.values(fragment?.tables || {}).filter((td) => td && td.internal === true).length;
 }
 
-// rev 4.24 (écran 3): structural editing in guided mode — add a field to the selected table.
+// rev 4.24 (screen 3): structural editing in guided mode — add a field to the selected table.
 // Pure validation + pure mutation, unit-tested. Rules: annexe A name regex, no collision with an
 // existing field, no service-field name, whitelisted type, quotas (40 fields/table, 200/package).
 import { NAME_RE, TYPES } from './schema.js';
@@ -118,7 +118,7 @@ export function addField(fragment, tableName, { name, type, required }) {
   return { ok: true, errors: [], fragment: out };
 }
 
-// rev 4.27 (écran 1): "new model" button on the registry gallery — creates a new TABLE in the
+// rev 4.27 (screen 1): "new model" button on the registry gallery — creates a new TABLE in the
 // core draft and opens the editor on it. Pure validation + immutable add, unit-tested.
 import { RESERVED_TABLES } from './schema.js';
 

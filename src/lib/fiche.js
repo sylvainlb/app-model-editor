@@ -151,7 +151,7 @@ export function splitFields(table, baseIri, slug, tableName, lang, t) {
   return { business, system };
 }
 
-// rev 4.14 (écran 3, app-shape-editor) — helpers for the semantic profile editor.
+// rev 4.14 (screen 3, app-shape-editor) — helpers for the semantic profile editor.
 
 // annexe A whitelisted types (E11). Core model.json strings use SQL types ("double precision",
 // "integer"…) → mapped for draft editing/validation. Core has no E11 write channel in v1:
@@ -199,7 +199,7 @@ export const VOCAB_SUGGESTIONS = [
   { value: 'dcterms:identifier', labelKey: 'vocab.dcterms.identifier' },
 ];
 
-// rev 4.15 (écran 3): normalize any served model (core model.json OR E11 fragment) into a
+// rev 4.15 (screen 3): normalize any served model (core model.json OR E11 fragment) into a
 // clean annexe-A-shaped editable draft — strips core-only root metadata ($comment, base_iri,
 // business_rules) and converts SQL-ish string fields via ensureStructured(). Idempotent on
 // already-structured E11 fragments. Without this, the core model showed 79 false schema errors.
@@ -216,7 +216,7 @@ export function normalizeForEdit(fragment) {
   return out;
 }
 
-// rev 4.21 (écran 3) — the "This field contains" select offers business-meaningful choices that
+// rev 4.21 (screen 3) — the "This field contains" select offers business-meaningful choices that
 // map to a (node_kind, align) pair, instead of the bare literal/iri dichotomy. Select values:
 // '' | 'literal' | 'iri' | 'vocab:<align>' | 'custom' (align set manually, not in the list).
 export function semanticChoiceValue(def) {

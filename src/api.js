@@ -1,6 +1,7 @@
 // api.js — HTTP client for ext/shacl + E11 admin channel (workstream 2, §4.1: no own persistence,
 // everything goes through existing APIs). Endpoints (contracts/ldp-shacl-api-v1.yaml):
-//   GET /shapes/                     source index (F3.6)
+//   GET /shapes/                     source index (F3.6; api v1.4: each tables[] entry also
+//                                    carries rights { read, write } for the caller — rev 4.32)
 //   GET /shapes                      core contract, Turtle (F3.4)
 //   GET /fragment                    core model.json (F3.5)
 //   GET /apps/<slug>/shapes          package contract, Turtle (F3.2)
@@ -47,6 +48,20 @@ export function createApi({ base, token, fetchImpl }) {
 
   return {
     index: () => req('/shapes/', { accept: 'application/ld+json' }).then(r => r.json()),
+    // rev 4.33: index of a REMOTE data server added manually — plain GET <url>/shapes/
+    // (CORS read, ldp-shacl-api v1.5). Goes through the injected fetcher when present, so the
+    // host's fixture proxy (demo mode) can answer for a fake remote pod. The remote pod applies
+    // its own auth: 401 → ApiError(401), network/CORS failure → fetch rejects.
+    remoteIndex: (url) => doFetch(String(url).replace(/\/+$/, '') + '/shapes/', {
+      headers: { Accept: 'application/ld+json' }
+    }).then(async (r) => {
+      if (!r.ok) {
+        let code = 'http_' + r.status, message = r.statusText;
+        try { const err = await r.json(); if (err && err.code) { code = err.code; message = err.message || code; } } catch { /* non-JSON */ }
+        throw new ApiError(r.status, code, message);
+      }
+      return r.json();
+    }),
     coreContract: () => req('/shapes', { accept: 'text/turtle' }).then(async r => ({
       turtle: await r.text(), etag: r.headers.get('ETag')
     })),

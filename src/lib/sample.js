@@ -1,4 +1,4 @@
-// sample.js — rev 4.22 (écran 4): generate a VALID sample document for one table of the draft
+// sample.js — rev 4.22 (screen 4): generate a VALID sample document for one table of the draft
 // fragment, so the test zone is pre-filled instead of asking the user to type JSON.
 // Shape = the JSON-LD node expected by POST /shacl/preview { data } (ext/shacl validate()):
 // { @context, @id, @type: <ns#>, <prefix>:<field>: value }. Pure, no DOM — node --test.

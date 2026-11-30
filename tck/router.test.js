@@ -62,3 +62,24 @@ test('rev 4.15 regression — table survives card → edit → back (back must N
   // url round-trip keeps table
   assert.equal(stateFromUrl(new URL('http://x/model-registry' + urlFor(s3, '/model-registry')).search).table, 'buildings');
 });
+
+test('rev 4.32 — view source (data sources) carries a server id, deep link ?view=source&server=…', () => {
+  let s = nextView(initialState, { view: 'source' });
+  assert.deepStrictEqual(s, { view: 'source', source: null, table: null, server: null });
+  s = nextView(s, { view: 'source', server: 'local' });
+  assert.deepStrictEqual(s, { view: 'source', source: null, table: null, server: 'local' });
+  // server kept when navigating within the view
+  s = nextView(s, { view: 'source' });
+  assert.equal(s.server, 'local');
+  // urlFor/stateFromUrl round-trip on the /data-sources host route
+  const url = urlFor(s, '/data-sources');
+  assert.equal(url, '/data-sources?view=source&server=local');
+  assert.deepStrictEqual(stateFromUrl('?view=source&server=local'), s);
+  assert.deepStrictEqual(stateFromUrl('?view=source'), { view: 'source', source: null, table: null, server: null });
+  // back to the list = server null, still a bare deep link
+  assert.equal(urlFor(nextView(s, { view: 'source', server: null }), '/data-sources'), '/data-sources?view=source');
+  // other views are untouched by the server param
+  const c = nextView(s, { view: 'card', source: 'core', table: 'buildings' });
+  assert.deepStrictEqual(c, { view: 'card', source: 'core', table: 'buildings' });
+  assert.equal(urlFor(c, '/model-registry'), '/model-registry?view=card&source=core&table=buildings');
+});
